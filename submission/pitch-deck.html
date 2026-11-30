@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>VaniSetu — Pitch Deck</title>
+<style>
+  @page { size: A4; margin: 17mm 16mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Noto Sans", "DejaVu Sans", Arial, sans-serif;
+    color: #0f172a;
+    font-size: 12.5pt;
+    line-height: 1.42;
+  }
+  .slide {
+    height: 252mm;
+    overflow: hidden;
+    page-break-after: always;
+    display: flex;
+    flex-direction: column;
+  }
+  .slide:last-child { page-break-after: auto; }
+  .kicker {
+    color: #0d9488;
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    margin-bottom: 5mm;
+  }
+  h1 { font-size: 29pt; line-height: 1.1; margin: 0 0 5mm; }
+  h2 { font-size: 20pt; line-height: 1.15; margin: 0 0 5mm; }
+  h3 { font-size: 12pt; margin: 5mm 0 1.5mm; }
+  p { margin: 0 0 3mm; }
+  .lead { font-size: 14pt; color: #334155; margin-bottom: 6mm; }
+  .small { font-size: 9.5pt; color: #475569; }
+  .grid { display: grid; gap: 4mm; }
+  .two { grid-template-columns: 1fr 1fr; }
+  .three { grid-template-columns: repeat(3, 1fr); }
+  .card {
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #f97316;
+    border-radius: 3mm;
+    padding: 3.5mm 4mm;
+    background: #f8fafc;
+  }
+  .card.teal { border-left-color: #0d9488; }
+  .card h3 { margin-top: 0; }
+  ul, ol { margin: 1.5mm 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.5mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 10.5pt; }
+  th, td { border: 1px solid #cbd5e1; padding: 2mm 2.5mm; text-align: left; vertical-align: top; }
+  th { background: #0f172a; color: white; font-size: 9.5pt; }
+  .num { font-size: 22pt; font-weight: 700; color: #f97316; line-height: 1; }
+  .num.teal { color: #0d9488; }
+  .step {
+    border-left: 3px solid #0d9488;
+    padding-left: 3mm;
+    margin-bottom: 3mm;
+  }
+  .step b { color: #0f172a; }
+  .footer {
+    margin-top: auto;
+    border-top: 1px solid #cbd5e1;
+    padding-top: 2.5mm;
+    font-size: 8.5pt;
+    color: #64748b;
+    display: flex;
+    justify-content: space-between;
+  }
+  .badge {
+    display: inline-block;
+    background: #0f172a;
+    color: white;
+    border-radius: 2mm;
+    padding: 1mm 2.5mm;
+    font-size: 8.5pt;
+    font-weight: 700;
+  }
+  .quote {
+    font-size: 13pt;
+    font-weight: 600;
+    color: #0f172a;
+    border-left: 4px solid #f97316;
+    padding-left: 4mm;
+    margin: 4mm 0;
+  }
+</style>
+</head>
+<body>
+
+<section class="slide">
+  <div class="kicker">Hackathon prototype · Round 2 · 27–30 Nov</div>
+  <h1>VaniSetu — a voice bridge for every worker</h1>
+  <p class="lead">Hold one big button, speak your language. The other person hears theirs — spoken aloud, shown as large text, with no reading or typing.</p>
+  <div class="grid two">
+    <div class="card">
+      <h3>What we built</h3>
+      <ul>
+        <li>Two-sided push-to-talk in 9 languages</li>
+        <li>34 offline real-life scenarios and 29 picture guides</li>
+        <li>Two six-turn sample conversations for demos</li>
+        <li>Emergency mode with 108 and 112 dialling</li>
+        <li>Native Android app plus browser app</li>
+      </ul>
+    </div>
+    <div class="card teal">
+      <h3>Run it now</h3>
+      <p><b>docker compose up --build</b></p>
+      <p>Open <b>http://localhost:3000</b></p>
+      <p>Starts with no keys and no <b>.env</b> file. Optional keys are entered in Settings and are labelled <b>OFFLINE</b> / <b>DEVICE</b> when absent.</p>
+    </div>
+  </div>
+  <div class="quote">No reading. No typing. No middleman.</div>
+  <p class="small">This deck is text-first: every key point is written, not just shown in an image.</p>
+  <div class="footer"><span>VaniSetu · Voice-first communication for India's workers</span><span>1 / 7</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Problem and solution</div>
+  <h2>A language gap turns small tasks into big delays</h2>
+  <div class="grid two">
+    <div class="card">
+      <h3>Who has the problem</h3>
+      <ul>
+        <li>Migrant and day-wage workers who can speak but cannot reliably read or type a message.</li>
+        <li>Supervisors, shopkeepers, nurses and customers who speak a different Indian language.</li>
+        <li>Safety instructions, pay questions and health complaints get lost in gestures or a middleman.</li>
+      </ul>
+    </div>
+    <div class="card teal">
+      <h3>How VaniSetu solves it</h3>
+      <ul>
+        <li>A 96 px hold-to-talk button on each side — no menus needed.</li>
+        <li>An offline phrasebook matches dialects and returns an easy local-language sentence.</li>
+        <li>Device TTS speaks it aloud; large text and Roman phonetics reinforce it.</li>
+        <li>Picture guides cover common safety, health, pay and ration tasks.</li>
+        <li>Emergency mode speaks urgent messages and offers one-tap 108 / 112.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Example</h3>
+  <p>A Bhojpuri-speaking worker says “मुझे एक सेफ्टी हेलमेट चाहिए”. The local person hears and sees the Tamil equivalent, with phonetics — in about two seconds, without either person typing.</p>
+  <h3>Why a walkie-talkie, not a chat app</h3>
+  <p>On a noisy site, a phone held between two people and rotated 180° is faster than handing a device back and forth. The central flip switch makes the table-top mode obvious.</p>
+  <div class="footer"><span>Problem: one conversation, two languages, zero shared text.</span><span>2 / 7</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Who it is for</div>
+  <h2>Start narrow: one sector, nine languages, millions of conversations</h2>
+  <div class="grid three">
+    <div class="card"><div class="num">450M+</div><div class="small">informal workers in India — rough order of magnitude, about 9 in 10 workers.</div></div>
+    <div class="card teal"><div class="num teal">100M+</div><div class="small">internal migrant workers who often work away from their home language.</div></div>
+    <div class="card"><div class="num">70M+</div><div class="small">construction workers — our first wedge sector.</div></div>
+  </div>
+  <p class="small">Figures are public estimates (ILO / Census / labour surveys) and vary by definition. We treat them as order-of-magnitude sizing, not a precise forecast.</p>
+  <h3>Users</h3>
+  <table>
+    <tr><th>User</th><th>Need</th><th>Why now</th></tr>
+    <tr><td>Worker, 18–45, low literacy, Bhojpuri / Hindi / Odia / Bengali</td><td>Ask for help, report safety issues, confirm pay</td><td>Cheap Android phones and Indic voice support are now common</td></tr>
+    <tr><td>Local supervisor / customer, Tamil / Kannada / Malayalam / Marathi / Gujarati</td><td>Understand quickly without finding a translator</td><td>Workforce is mobile across language lines</td></tr>
+    <tr><td>NGO, safety trainer, small contractor</td><td>Onboard crews and reduce misunderstandings</td><td>They already run short toolbox talks</td></tr>
+  </table>
+  <h3>Beachhead to scale</h3>
+  <ul>
+    <li><b>First 200 users:</b> two construction crews in one district, worker language + local language pairs.</li>
+    <li><b>Next 5 sites:</b> add health and ration scenarios requested by those crews.</li>
+    <li><b>Later:</b> domestic work, agriculture, factories, and more language packs.</li>
+  </ul>
+  <div class="footer"><span>SAM: multilingual low-literacy worksites. SOM: 200 users in the first pilot cycle.</span><span>3 / 7</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">What it depends on</div>
+  <h2>Three layers: device speech, optional cloud accuracy, offline intelligence</h2>
+  <div class="step"><b>1 · Capture</b> — Android's own recogniser, or browser Web Speech. Hold to talk; release to transcribe.</div>
+  <div class="step"><b>2 · Optional accuracy</b> — Wispr Flow Voice API accepts a 16 kHz WAV and returns a transcript. Used only when a key is saved.</div>
+  <div class="step"><b>3 · Understand</b> — offline matcher compares the transcript with 34 scenarios across all nine languages using bigrams, token overlap and keyword hits.</div>
+  <div class="step"><b>4 · Optional improvement</b> — an OpenAI-compatible endpoint can rewrite the reply in easy local speech with phonetics.</div>
+  <div class="step"><b>5 · Speak and show</b> — Android TTS or browser Indian voices read the result; a large card and phonetics stay on screen.</div>
+  <h3>Dependency table</h3>
+  <table>
+    <tr><th>Dependency</th><th>Cost / risk</th><th>Fallback already built</th></tr>
+    <tr><td>Device speech recognition and TTS</td><td>Free; accuracy drops in noise</td><td>Wispr key option; picture guides and sample conversations need no mic</td></tr>
+    <tr><td>Wispr Flow API</td><td>Paid per use; key must be supplied by user</td><td>Automatic device recognition when no key or request fails</td></tr>
+    <tr><td>Optional LLM endpoint</td><td>Token cost; needs a key</td><td>Offline phrasebook answers with 34 built-in scenarios</td></tr>
+    <tr><td>Offline phrasebook and TTS voices</td><td>No network cost</td><td>Works in airplane mode; text remains readable if voice is missing</td></tr>
+  </table>
+  <div class="footer"><span>Prototype needs no backend and no secrets to start.</span><span>4 / 7</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Resilience and cost control</div>
+  <h2>If a service gets costly or stops, the app still works</h2>
+  <table>
+    <tr><th>What breaks</th><th>What the user sees</th><th>Still works</th></tr>
+    <tr><td>No Wispr key / Wispr outage / quota reached</td><td>Settings shows <b>DEVICE</b>; friendly error toast, then device recognition</td><td>Live push-to-talk, offline matching, TTS</td></tr>
+    <tr><td>No LLM key or endpoint fails</td><td>Settings shows <b>OFFLINE</b>; no crash, no spinner</td><td>All 34 scenarios, guides, samples, emergency mode</td></tr>
+    <tr><td>No network at all</td><td>No cloud call is attempted</td><td>Phrasebook, guides, samples, emergency dial UI</td></tr>
+    <tr><td>Device voice missing</td><td>Card text and phonetics remain</td><td>Message is still understood visually</td></tr>
+  </table>
+  <h3>Cost discipline</h3>
+  <ul>
+    <li>Cloud audio is capped, mono 16 kHz WAV, and sent only after an explicit hold-and-release.</li>
+    <li>Keys live in the user's browser; the prototype sends no telemetry.</li>
+    <li>Before scale: move keys to a backend that issues short-lived tokens, cap daily spend per site, and log only transcript length — never raw audio.</li>
+    <li>Cache common phrases locally so repeat conversations never hit a paid API.</li>
+  </ul>
+  <h3>Privacy by default</h3>
+  <p>Audio goes to Wispr only when the user saves a Wispr key. Without a key, VaniSetu is a fully offline phrasebook plus device speech.</p>
+  <div class="footer"><span>Failure is a downgrade, not a dead end.</span><span>5 / 7</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Launch plan</div>
+  <h2>Reach first users through people who already gather workers</h2>
+  <h3>Phase 0 · now → 30 Nov (prototype)</h3>
+  <ul>
+    <li>Public GitHub repo, one-command Docker start, no keys required.</li>
+    <li>Three-minute demo video and this text-first deck.</li>
+    <li>Ask five friends to clone, run Docker, and report anything that blocks startup.</li>
+  </ul>
+  <h3>Phase 1 · weeks 1–2 · discovery with 10 sites</h3>
+  <ul>
+    <li>Partner with two NGOs, one safety trainer and two contractors.</li>
+    <li>Sit with 30 workers; record 100 real phrases in their own words.</li>
+    <li>Measure time-to-understanding versus the current gesture/middleman method.</li>
+  </ul>
+  <h3>Phase 2 · weeks 3–4 · first pilot</h3>
+  <ul>
+    <li>Two crews, 20 workers, one language pair each. QR poster at the site.</li>
+    <li>Train five “VaniSetu buddies” to run a two-minute onboarding.</li>
+    <li>Target: 80% of guided tasks completed without a translator.</li>
+  </ul>
+  <h3>Phase 3 · month 2–3 · grow</h3>
+  <ul>
+    <li>Five sites, 200 users, add the most-requested health and pay phrases.</li>
+    <li>WhatsApp voice-note demos in each worker language; each worker teaches one buddy.</li>
+    <li>Weekly metrics: successful conversations, repeat users, guide taps, SOS drills.</li>
+  </ul>
+  <div class="footer"><span>Distribution: worksite onboarding, not app-store advertising.</span><span>6 / 7</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Prototype scope and next step</div>
+  <h2>What is real today, and what the finale will add</h2>
+  <div class="grid two">
+    <div class="card">
+      <h3>Shipping in this prototype</h3>
+      <ul>
+        <li>Working React/Vite app in Docker on port 3000</li>
+        <li>Capacitor Android shell and debug APK</li>
+        <li>Offline 9-language phrasebook, guides, samples, SOS</li>
+        <li>Device speech + optional Wispr and LLM keys</li>
+        <li>98 automated checks, all passing</li>
+      </ul>
+    </div>
+    <div class="card teal">
+      <h3>Full version at the finale</h3>
+      <ul>
+        <li>More language pairs and field-tested dialect phrases</li>
+        <li>Backend token proxy with spend caps and analytics</li>
+        <li>Offline pack download per district</li>
+        <li>Multi-device relay so two phones talk to each other</li>
+        <li>Accessibility review with low-literacy users</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Why we can build the full version</h3>
+  <p>The hard part is already solved: a tiny offline language bridge that never blocks on a key. Cloud accuracy and smart rewriting are drop-in upgrades, not dependencies.</p>
+  <div class="quote">A worker's voice should be enough.</div>
+  <p class="small">Live link is optional and not included. Judges can run: <b>docker compose up --build</b> → http://localhost:3000</p>
+  <div class="footer"><span>VaniSetu · Round 2 submission</span><span>7 / 7</span></div>
+</section>
+
+</body>
+</html>

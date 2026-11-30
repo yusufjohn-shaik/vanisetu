@@ -1,0 +1,17 @@
+node_modules
+dist
+*.tsbuildinfo
+.git
+.env
+.env.*
+!.env.example
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+*.apk
+*.aab
+tests
+submission/*.mp4
+submission/*.webm
+.DS_Store

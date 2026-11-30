@@ -1,0 +1,577 @@
+/* ------------------------------------------------------------------ */
+/* Emergency mode                                                      */
+/* ------------------------------------------------------------------ */
+
+.emergency-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(255, 255, 255, 0.14), transparent 60%),
+    radial-gradient(90% 55% at 50% 110%, rgba(0, 0, 0, 0.45), transparent 65%),
+    linear-gradient(175deg, #b91c1c 0%, #991b1b 38%, #7f1d1d 72%, #450a0a 100%);
+  color: #fff;
+  animation: emergencyIn 0.22s ease-out;
+}
+
+@keyframes emergencyIn {
+  from {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.emergency-stripes {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.5) 0,
+    rgba(255, 255, 255, 0.5) 2px,
+    transparent 2px,
+    transparent 14px
+  );
+  mask-image: linear-gradient(180deg, #000, transparent 42%);
+}
+
+.emergency-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: calc(6px + var(--inset-top)) 10px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(69, 10, 10, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.sos-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 8px;
+  background: #fff;
+  color: #991b1b;
+  font-size: 10px;
+  font-weight: 950;
+  letter-spacing: 0.08em;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.emergency-head-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.emergency-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.16);
+  color: #fff;
+}
+
+.emergency-close:hover {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.emergency-main {
+  position: relative;
+  z-index: 1;
+  flex: 1 0 auto;
+  width: min(100%, 620px);
+  margin: 0 auto;
+  padding: 8px 9px calc(14px + var(--inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.emergency-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 6px 18px rgba(0, 0, 0, 0.2);
+}
+
+.emergency-alert-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #fff;
+  color: #b91c1c;
+  animation: sosPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes sosPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(255, 255, 255, 0);
+  }
+}
+
+.emergency-alert > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.emergency-alert h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 950;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+}
+
+.emergency-alert p {
+  margin: 2px 0 0;
+  font-size: 9px;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.emergency-speaking {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 23px;
+  padding: 0 7px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.16);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 7px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.emergency-speaking.on {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.emergency-message-card {
+  padding: 6px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.17);
+}
+
+.emergency-message-card.is-local {
+  border-color: rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.emergency-message-label {
+  display: block;
+  font-size: 6.5px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.emergency-message-card p {
+  margin: 1px 0 0;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.32;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.emergency-message-card.is-local p {
+  font-size: 14.5px;
+  font-weight: 800;
+}
+
+.emergency-message-card small {
+  display: block;
+  margin-top: 2px;
+  font-size: 8px;
+  font-style: italic;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.emergency-worker-line {
+  padding: 4px 9px;
+  border-left: 3px solid rgba(255, 255, 255, 0.45);
+  border-radius: 0 7px 7px 0;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.emergency-worker-line span {
+  display: block;
+  font-size: 6.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.emergency-worker-line p {
+  margin: 1px 0 0;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.92);
+  overflow-wrap: anywhere;
+}
+
+.emergency-dials {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.dial-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.21), rgba(255, 255, 255, 0.1));
+  color: #fff;
+  text-decoration: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 5px 16px rgba(0, 0, 0, 0.22);
+  transition:
+    transform 0.13s ease,
+    background 0.16s ease;
+}
+
+.dial-btn:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.16));
+}
+
+.dial-btn:active {
+  transform: scale(0.975);
+}
+
+.dial-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #fff;
+  color: #b91c1c;
+}
+
+.dial-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.dial-copy strong {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 950;
+  letter-spacing: -0.03em;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.dial-copy small {
+  font-size: 7.5px;
+  font-weight: 750;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.dial-call {
+  flex: none;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.emergency-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.speak-again-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.18);
+  color: #fff;
+  font-size: 8.5px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.speak-again-btn:hover {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.emergency-langs {
+  flex: 1 1 190px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  justify-content: flex-end;
+}
+
+.emergency-lang-pill {
+  height: 25px;
+  padding: 0 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.14);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 7px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.emergency-lang-pill:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.emergency-lang-pill.is-active {
+  border-color: #fff;
+  background: #fff;
+  color: #991b1b;
+  font-weight: 900;
+}
+
+.emergency-note {
+  margin: 1px 0 0;
+  text-align: center;
+  font-size: 7px;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+@media (max-height: 640px) {
+  .emergency-main {
+    gap: 4px;
+    padding-top: 5px;
+  }
+
+  .emergency-alert {
+    padding: 5px 8px;
+  }
+
+  .emergency-alert h1 {
+    font-size: 18px;
+  }
+
+  .emergency-alert-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .emergency-message-card {
+    padding: 4px 8px;
+  }
+
+  .emergency-message-card.is-local p {
+    font-size: 13px;
+  }
+
+  .dial-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .dial-copy strong {
+    font-size: 18px;
+  }
+
+  .dial-btn {
+    padding: 5px 7px;
+  }
+
+  .emergency-worker-line {
+    display: none;
+  }
+}
+
+@media (min-height: 700px) {
+  .emergency-main {
+    gap: 9px;
+    padding-top: 14px;
+    padding-bottom: calc(20px + var(--inset-bottom));
+  }
+
+  .emergency-alert {
+    padding: 10px 12px;
+  }
+
+  .emergency-alert h1 {
+    font-size: 26px;
+  }
+
+  .emergency-alert p {
+    font-size: 11px;
+  }
+
+  .emergency-message-card {
+    padding: 9px 11px;
+  }
+
+  .emergency-message-card p {
+    font-size: 14px;
+  }
+
+  .emergency-message-card.is-local p {
+    font-size: 18px;
+  }
+
+  .emergency-message-card small {
+    font-size: 9.5px;
+  }
+
+  .emergency-worker-line p {
+    font-size: 12.5px;
+  }
+
+  .dial-btn {
+    padding: 10px 12px;
+  }
+
+  .dial-icon {
+    width: 46px;
+    height: 46px;
+  }
+
+  .dial-copy strong {
+    font-size: 28px;
+  }
+
+  .dial-copy small {
+    font-size: 9px;
+  }
+
+  .speak-again-btn {
+    height: 38px;
+    font-size: 10px;
+  }
+
+  .emergency-lang-pill {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 8px;
+  }
+
+  .emergency-note {
+    font-size: 8px;
+  }
+}
+
+@media (min-width: 560px) {
+  .emergency-main {
+    padding: 14px 14px calc(18px + var(--inset-bottom));
+    gap: 8px;
+  }
+
+  .emergency-alert h1 {
+    font-size: 26px;
+  }
+
+  .emergency-alert p {
+    font-size: 11px;
+  }
+
+  .emergency-message-card p {
+    font-size: 13px;
+  }
+
+  .emergency-message-card.is-local p {
+    font-size: 17px;
+  }
+
+  .emergency-message-card small {
+    font-size: 9.5px;
+  }
+
+  .emergency-worker-line p {
+    font-size: 12px;
+  }
+
+  .dial-btn {
+    padding: 10px 12px;
+  }
+
+  .dial-icon {
+    width: 46px;
+    height: 46px;
+  }
+
+  .dial-copy strong {
+    font-size: 26px;
+  }
+
+  .dial-copy small {
+    font-size: 9px;
+  }
+
+  .emergency-lang-pill {
+    height: 28px;
+    font-size: 8px;
+    padding: 0 8px;
+  }
+}

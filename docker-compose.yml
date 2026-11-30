@@ -1,0 +1,11 @@
+services:
+  vanisetu:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vanisetu:prototype
+    container_name: vanisetu
+    ports:
+      - "3000:3000"
+    init: true
+    restart: unless-stopped
