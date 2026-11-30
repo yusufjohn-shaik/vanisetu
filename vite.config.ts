@@ -7,9 +7,6 @@ export default defineConfig({
   preview: { port: 4173, host: true },
   build: {
     outDir: 'dist',
-    emptyOutDir: true,
-    rollupOptions: {
-      input: 'src/main.tsx'
-    }
+    emptyOutDir: true
   }
 })
