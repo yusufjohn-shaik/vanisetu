@@ -48,7 +48,7 @@ A `.env.example` is included for documentation only; the prototype does not read
 
 | Requirement | Where |
 | --- | --- |
-| Public GitHub code | Repository URL to be supplied after `git init` / push |
+| Public GitHub code | https://github.com/yusufjohn-shaik/vanisetu |
 | `docker-compose.yml` | Repository root, maps `3000:3000` |
 | App on the opened port | http://localhost:3000 after `docker compose up --build` |
 | Starts without secrets | Yes — offline phrasebook and device speech are the defaults |
@@ -56,7 +56,7 @@ A `.env.example` is included for documentation only; the prototype does not read
 | 300+ lines of original code | `src/`, `tests/`, and Android shell; see `src/lib/` and `src/App.tsx` |
 | Demo video (≤ 3 min) | `submission/vanisetu-demo.mp4` |
 | Pitch deck PDF | `submission/vanisetu-pitch-deck.pdf` |
-| Live link (optional) | Not included; the judges can run the Docker command |
+| Live link (optional) | https://vanisetu-theta.vercel.app |
 
 ### Verify the prototype
 
