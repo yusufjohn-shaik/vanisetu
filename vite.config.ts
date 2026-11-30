@@ -5,4 +5,11 @@ export default defineConfig({
   plugins: [react()],
   server: { port: 4173, host: true },
   preview: { port: 4173, host: true },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+    rollupOptions: {
+      input: 'src/main.tsx'
+    }
+  }
 })
