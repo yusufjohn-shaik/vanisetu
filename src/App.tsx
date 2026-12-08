@@ -1,23 +1,17 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { Header } from './components/Header'
-import { TalkZone } from './components/TalkZone'
-import { VoiceDock } from './components/VoiceDock'
+import { useEffect, useRef, useState } from 'react'
+import { BillboardModal } from './components/BillboardModal'
 import { ChatFeed } from './components/ChatFeed'
+import { EmergencyOverlay } from './components/EmergencyOverlay'
+import { GuidesScreen } from './components/GuidesScreen'
+import { GuidesSheet } from './components/GuidesSheet'
+import { SettingsDrawer } from './components/SettingsDrawer'
+import { ShiftLogModal } from './components/ShiftLogModal'
+import { SimulateModal } from './components/SimulateModal'
+import { TabBar, type RootView } from './components/TabBar'
 import { Toast, type ToastData } from './components/Toast'
-
-const GuidesSheet = lazy(() => import('./components/GuidesSheet').then((m) => ({ default: m.GuidesSheet })))
-const SettingsDrawer = lazy(() =>
-  import('./components/SettingsDrawer').then((m) => ({ default: m.SettingsDrawer })),
-)
-const SimulateModal = lazy(() => import('./components/SimulateModal').then((m) => ({ default: m.SimulateModal })))
-const EmergencyOverlay = lazy(() =>
-  import('./components/EmergencyOverlay').then((m) => ({ default: m.EmergencyOverlay })),
-)
-const BillboardModal = lazy(() => import('./components/BillboardModal').then((m) => ({ default: m.BillboardModal })))
-const ShiftLogModal = lazy(() => import('./components/ShiftLogModal').then((m) => ({ default: m.ShiftLogModal })))
+import { WalkieScreen } from './components/WalkieScreen'
 import { LANGUAGES, type LangCode, type Side } from './data/languages'
 import { WISPR_DEMO_BEAT, type SampleConversation } from './data/samples'
-import { UI_STRINGS } from './data/uiStrings'
 import {
   offlineTranslate,
   scenarioTranslation,
@@ -108,6 +102,8 @@ export default function App() {
   const [speakingId, setSpeakingId] = useState<string | null>(null)
   const [micError, setMicError] = useState('')
   const [sheet, setSheet] = useState<SheetName>(null)
+  const [view, setView] = useState<RootView>('talk')
+  const [panelSpeaking, setPanelSpeaking] = useState<Side | null>(null)
   const [emergencyOpen, setEmergencyOpen] = useState(false)
   const [billboardMessage, setBillboardMessage] = useState<ChatMessage | null>(null)
   const [mountedModals, setMountedModals] = useState({
@@ -187,6 +183,25 @@ export default function App() {
     speakingRef.current = null
     tts.stop()
     setSpeakingId(null)
+    setPanelSpeaking(null)
+  }
+
+  const replayPanel = (side: Side, text: string, lang: LangCode) => {
+    if (!text) return
+    if (panelSpeaking === side) {
+      tts.stop()
+      setPanelSpeaking(null)
+      return
+    }
+    stopSpeaking()
+    setPanelSpeaking(side)
+    void tts
+      .speak(text, lang, {
+        onEnd: () => setPanelSpeaking((current) => (current === side ? null : current)),
+      })
+      .then((ok) => {
+        if (!ok) setPanelSpeaking((current) => (current === side ? null : current))
+      })
   }
 
   const speakMessage = async (message: ChatMessage): Promise<boolean> => {
@@ -562,6 +577,13 @@ export default function App() {
     cancelActiveTalk()
     if (demoRunning) stopDemo(false)
     stopSpeaking()
+    setSheet(null)
+    setView('guides')
+  }
+
+  const openAllGuides = () => {
+    dismissToast()
+    stopSpeaking()
     setSheet('guides')
   }
 
@@ -571,13 +593,6 @@ export default function App() {
     if (demoRunning) stopDemo(false)
     stopSpeaking()
     setSheet('settings')
-  }
-
-  const requestSettings = () => {
-    showToast(UI_STRINGS[workerLang].caregiverHoldHint, 'info', {
-      label: 'Open',
-      onClick: openSettings,
-    })
   }
 
   const openSimulate = () => {
@@ -599,6 +614,7 @@ export default function App() {
 
   const handleGuidePick = (scenarioId: string) => {
     setSheet(null)
+    setView('talk')
     stopSpeaking()
     const result = scenarioTranslation(scenarioId, workerLang, localLang)
     const detectedTerms = detectSiteTerms(result.sourceText)
@@ -662,6 +678,7 @@ export default function App() {
     const turnId = ++turnSeqRef.current
     const started = performance.now()
     setSheet(null)
+    setView('talk')
     stopSpeaking()
     setProcessingSide('labour')
     try {
@@ -695,6 +712,7 @@ export default function App() {
     stopAlarm()
     const runId = ++sampleRunRef.current
     setSheet(null)
+    setView('talk')
     setMessages([])
     setInterim(null)
     setProcessingSide(null)
@@ -736,6 +754,7 @@ export default function App() {
     stopAlarm()
     const runId = ++sampleRunRef.current
     setSheet(null)
+    setView('talk')
     setMessages([])
     setInterim(null)
     setProcessingSide(null)
@@ -839,7 +858,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     const metaTheme = document.querySelector('meta[name="theme-color"]')
-    const bgHex = theme === 'dark' ? '#11100E' : '#F6F2E9'
+    const bgHex = theme === 'dark' ? '#11100E' : '#F2EEE3'
     if (metaTheme) metaTheme.setAttribute('content', bgHex)
     if (nativeApp) {
       void StatusBar.setStyle({ style: theme === 'dark' ? Style.Dark : Style.Light }).catch(() => undefined)
@@ -952,7 +971,7 @@ export default function App() {
       onFeedback={handleFeedback}
       onClear={handleClearChat}
       onOpenGuides={openGuides}
-      onOpenSettings={requestSettings}
+      onOpenSettings={openSettings}
       onOpenSimulate={openSimulate}
       onStopDemo={() => stopDemo()}
       onQuickPhrase={handleGuidePick}
@@ -967,84 +986,75 @@ export default function App() {
     />
   )
 
-  return (
-    <div className={`app-shell ${flipped ? 'table-mode' : 'handheld-mode'}`}>
-      <Header
-        demoRunning={demoRunning}
-        aiReady={aiReady}
-        wisprReady={wisprReady}
-        flipped={flipped}
-        workerLang={workerLang}
-        onToggleFlip={toggleFlip}
-        onSimulate={openSimulate}
-        onStopDemo={() => stopDemo()}
-        onGuides={openGuides}
-        onEmergency={openEmergency}
-        onSettings={openSettings}
-        onSettingsTap={requestSettings}
-      />
+  const activeTab: RootView = sheet === 'settings' ? 'settings' : view
+  const navigate = (next: RootView) => {
+    if (next === 'settings') {
+      openSettings()
+      return
+    }
+    setSheet(null)
+    setView(next)
+  }
 
-      <main className="app-stage" aria-label="VaniSetu voice walkie-talkie">
-        {flipped ? (
-          <>
-            <div className="local-flip-wrap is-flipped">
-              <TalkZone
-                side="local"
-                lang={localLang}
-                targetLang={workerLang}
-                listening={listeningSide === 'local'}
-                processing={processingSide === 'local'}
-                disabled={talkDisabled}
-                demoActive={demoRunning && demo?.side === 'local'}
-                interim={listeningSide === 'local' ? interim?.text ?? '' : ''}
-                micError={micError}
-                wisprReady={wisprReady}
-                onLangChange={changeLocalLang}
-                onStart={() => void startTalk('local')}
-                onStop={() => void stopTalk()}
-              />
-            </div>
-            {chatFeed}
-            <TalkZone
-              side="labour"
-              lang={workerLang}
-              targetLang={localLang}
-              listening={listeningSide === 'labour'}
-              processing={processingSide === 'labour'}
-              disabled={talkDisabled}
-              demoActive={demoRunning && demo?.side === 'labour'}
-              interim={listeningSide === 'labour' ? interim?.text ?? '' : ''}
-              micError={micError}
-              wisprReady={wisprReady}
-              onLangChange={changeWorkerLang}
-              onStart={() => void startTalk('labour')}
-              onStop={() => void stopTalk()}
-            />
-          </>
-        ) : (
-          <>
-            {chatFeed}
-            <VoiceDock
-              workerLang={workerLang}
-              localLang={localLang}
-              listeningSide={listeningSide}
-              processingSide={processingSide}
-              demoSide={demo?.side ?? null}
-              interim={interim}
-              disabled={talkDisabled}
-              wisprReady={wisprReady}
-              onWorkerLangChange={changeWorkerLang}
-              onLocalLangChange={changeLocalLang}
-              onStart={(side) => void startTalk(side)}
-              onStop={() => void stopTalk()}
-            />
-          </>
-        )}
-      </main>
+  return (
+    <div className={`app-shell view-${view}`}>
+      {view === 'talk' && (
+        <WalkieScreen
+          workerLang={workerLang}
+          localLang={localLang}
+          messages={messages}
+          listeningSide={listeningSide}
+          processingSide={processingSide}
+          flipped={flipped}
+          wisprReady={wisprReady}
+          aiReady={aiReady}
+          demoRunning={demoRunning}
+          demoSide={demo?.side ?? null}
+          demoTitle={demo?.title ?? null}
+          demoTurn={demo ? { current: demo.current, total: demo.total } : null}
+          speakingSide={panelSpeaking}
+          onWorkerLangChange={changeWorkerLang}
+          onLocalLangChange={changeLocalLang}
+          onStart={(side) => void startTalk(side)}
+          onStop={() => void stopTalk()}
+          onToggleFlip={toggleFlip}
+          onOpenGuides={openGuides}
+          onEmergency={openEmergency}
+          onOpenSettings={openSettings}
+          onReplay={replayPanel}
+          onShowBillboard={(message) => setBillboardMessage(message)}
+          onQuickPhrase={handleGuidePick}
+          onStopDemo={() => stopDemo()}
+        />
+      )}
+
+      {view === 'guides' && (
+        <GuidesScreen
+          workerLang={workerLang}
+          localLang={localLang}
+          wisprReady={wisprReady}
+          aiReady={aiReady}
+          onBack={() => setView('talk')}
+          onPick={handleGuidePick}
+          onOpenAllGuides={openAllGuides}
+          onEmergency={openEmergency}
+        />
+      )}
+
+      {view === 'log' && (
+        <section className="log-screen" aria-label="Conversation log">
+          <header className="log-head">
+            <h2>Conversation log</h2>
+            <span>Saved on this device</span>
+          </header>
+          {chatFeed}
+        </section>
+      )}
+
+      <TabBar active={activeTab} onNavigate={navigate} />
 
       <Toast toast={toast} onClose={dismissToast} />
 
-      <Suspense fallback={null}>
         {mountedModals.guides && (
           <GuidesSheet
             open={sheet === 'guides'}
@@ -1068,6 +1078,11 @@ export default function App() {
             onThemeChange={setTheme}
             onTextTrial={handleTextTrial}
             onClearChat={handleClearChat}
+            onOpenShiftLog={() => {
+              dismissToast()
+              setSheet('shift-log')
+            }}
+            onOpenSimulate={openSimulate}
           />
         )}
 
@@ -1108,7 +1123,6 @@ export default function App() {
             onNotify={showToast}
           />
         )}
-      </Suspense>
     </div>
   )
 }

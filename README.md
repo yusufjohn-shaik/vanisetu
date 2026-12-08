@@ -8,15 +8,23 @@ Hold one button and speak in **Bhojpuri, Hindi, Odia, or Bengali** — the other
 
 **No reading. No typing. Works offline out of the box.**
 
-[![Languages](https://img.shields.io/badge/Languages-9%20Indian%20Languages-f59e0b?style=flat-square)](#-interactive-9-language-explorer)
-[![Scenarios](https://img.shields.io/badge/Offline%20Scenarios-40%20Built--In%20(31%20Guides)-0f766e?style=flat-square)](#-interactive-field-scenario-catalog)
+**[▶ Live app](https://vanisetu-theta.vercel.app/?demo=1)** · **[Code](https://github.com/yusufjohn-shaik/vanisetu)** · **[3-minute demo](submission/vanisetu-demo.mp4)** · **[Pitch deck PDF](submission/vanisetu-pitch-deck.pdf)**
+
+<p align="center">
+  <img src="submission/screenshots/walkie.png" width="252" alt="VaniSetu walkie-talkie home screen" />
+  <img src="submission/screenshots/guides.png" width="252" alt="Picture Guides screen" />
+  <img src="submission/screenshots/log.png" width="252" alt="Conversation log with bilingual cards" />
+</p>
+
+[![Languages](https://img.shields.io/badge/Languages-9%20Indian%20Languages-B4531F?style=flat-square)](#-interactive-9-language-explorer)
+[![Scenarios](https://img.shields.io/badge/Offline%20Scenarios-40%20Built--In%20(31%20Guides)-0E5A4A?style=flat-square)](#-interactive-field-scenario-catalog)
 [![Wispr Flow](https://img.shields.io/badge/Speech%20AI-Wispr%20Flow%20%2B%20Device%20Fallback-171512?style=flat-square)](#-architecture--resilience-pipeline)
 [![Android](https://img.shields.io/badge/Mobile-Capacitor%208%20Android-34d399?style=flat-square)](#-launch--build-paths)
-[![Playwright](https://img.shields.io/badge/Checks-155%20Passing-15803d?style=flat-square)](#-verification--test-suite)
+[![Playwright](https://img.shields.io/badge/Checks-171%20Passing-15803d?style=flat-square)](#-verification--test-suite)
 
 [Architecture](#-architecture--resilience-pipeline) ·
 [Feature Explorer](#-interactive-feature-explorer) ·
-[Wispr Proof](#-wispr-flow-build-proof--20-sentence-benchmark) ·
+[Demo Video](submission/vanisetu-demo.mp4) ·
 [Language Matrix](#-interactive-9-language-explorer) ·
 [Scenario Catalog](#-interactive-field-scenario-catalog) ·
 [Judge Script](submission/judge-script.md) ·
@@ -77,11 +85,12 @@ sequenceDiagram
 Click any module below to inspect how it works and jump straight to its implementation.
 
 <details open>
-<summary><strong>1. Zero-Literacy Voice Dock & Spoken Onboarding</strong> — <em>No English reading required to start speaking</em></summary>
+<summary><strong>1. Two-Panel Matte Walkie-Talkie</strong> — <em>The whole app is one glanceable, zero-literacy surface</em></summary>
 
-- **Twin Hold-to-Talk Capsules**: Color-coded Worker (`#F59E0B` amber) and Local (`#14B8A6` teal) touch targets with native-script instructions (`दबा के बोलीं` / `அழுத்திப் பேசுங்க`) and audio-reactive `OrganicWaveform` halos ([TalkButton.tsx](src/components/TalkButton.tsx), [VoiceDock.tsx](src/components/VoiceDock.tsx)).
-- **Localized Zero-Literacy UI, Spoken Guide & Caregiver Lock**: Empty state headline, category tabs (`Work`/`Health`/`Pay`), feedback controls, and picture-guide audio previews localize into all 9 worker scripts ([uiStrings.ts](src/data/uiStrings.ts), [GuidesSheet.tsx](src/components/GuidesSheet.tsx)), alongside a spoken onboarding guide (`welcomePrompt` in [languages.ts](src/data/languages.ts)) and a **780 ms Caregiver long-press** (plus toast `Open` action) gating Settings so workers never accidentally change keys ([Header.tsx](src/components/Header.tsx)).
-- **180° Table-Top Flip Mode**: One tap in [Header.tsx](src/components/Header.tsx) rotates the Local talk zone 180° for face-to-face conversations across a desk or counter ([TalkZone.tsx](src/components/TalkZone.tsx)).
+- **Green local panel, orange worker panel**: The home screen is a face-to-face radio, not a chat box. Each side has its own language trigger, large high-contrast translation card, Roman phonetics and a full-width hold-to-talk button with native-script hints (`दबा के बोलीं` / `அழுத்திப் பேசுங்க`) in [WalkieScreen.tsx](src/components/WalkieScreen.tsx).
+- **One control strip**: Status pill (opens Settings), **180° FLIP**, **GUIDES** and **SOS** sit between the two panels, with four bottom tabs — Walkie, Guides, Log, Settings ([TabBar.tsx](src/components/TabBar.tsx)).
+- **180° Table-Top Flip**: One tap rotates the local panel for face-to-face conversations across a desk, counter or site table. The flip state is announced with `aria-pressed` and animated in [final.css](src/styles/final.css).
+- **Picture Guides screen**: A dedicated offline screen with four featured picture tiles, an all-guides sheet, a clearly disabled web-build relay card, and a 2-second SOS hold ([GuidesScreen.tsx](src/components/GuidesScreen.tsx)).
 
 </details>
 
@@ -124,7 +133,7 @@ Click any module below to inspect how it works and jump straight to its implemen
 <summary><strong>6. Shift Safety & Pay Log (Persisted) + Server Proxy + Emergency SOS</strong> — <em>Accountability & production security</em></summary>
 
 - **Structured Shift Safety & Pay Ledger** ([ShiftLogModal.tsx](src/components/ShiftLogModal.tsx), [ledger.ts](src/lib/ledger.ts)): Persists turns in `localStorage` (`vanisetu.messages.v1`), summarizes agreed/noted `₹` pay, overtime hours, and safety logs, reads the summary aloud in the worker's native language, and exports via **WhatsApp**, **Copy**, or `.txt` receipt.
-- **Server-Side Proxy (`/api/*`) & Neural Cloud TTS** ([api/_proxy.js](api/_proxy.js), [server.mjs](server.mjs)): On Vercel or Docker, `WISPR_API_KEY`, `LLM_API_KEY`, `SPEECH_API_KEY`, and `SARVAM_API_KEY` / `TTS_API_KEY` stay strictly server-side via `/api/health`, `/api/wispr`, `/api/translate`, `/api/whisper`, and `/api/tts` (`30 req/min/IP` rate limit) with lazy-loaded modals (`~46 kB` gzip main entry chunk) and `?demo=1` judge preload.
+- **Server-Side Proxy (`/api/*`) & Neural Cloud TTS** ([api/_proxy.js](api/_proxy.js), [server.mjs](server.mjs)): On Vercel or Docker, `WISPR_API_KEY`, `LLM_API_KEY`, `SPEECH_API_KEY`, and `SARVAM_API_KEY` / `TTS_API_KEY` stay strictly server-side via `/api/health`, `/api/wispr`, `/api/translate`, `/api/whisper`, and `/api/tts` (`30 req/min/IP` rate limit). Settings is a bottom sheet reachable from the status pill and the Settings tab, with no hidden long-press gate.
 - **Emergency Mode** ([EmergencyOverlay.tsx](src/components/EmergencyOverlay.tsx)): Full-screen red SOS view with alarm sweep + vibration ([audio.ts](src/lib/audio.ts)), urgent spoken phrase in all 5 local languages, and one-tap `tel:108` (Ambulance) / `tel:112` (National Emergency) links.
 
 </details>
@@ -275,29 +284,25 @@ Native integrations configured in [capacitor.config.ts](capacitor.config.ts) & [
 
 ---
 
-## 🎙️ Wispr Flow Build Proof & 20-Sentence Benchmark
+## 🎙️ Demo & Judge Walkthrough
 
-For Round 3 judge verification, open the app with **`?demo=1`** to preload a sample Bhojpuri ↔ Tamil bridge state, follow [submission/judge-script.md](submission/judge-script.md), or view the 5-slide 16:9 presentation at [submission/pitch-deck.html](submission/pitch-deck.html) ([PDF](submission/vanisetu-pitch-deck.pdf)).
+For judge verification, open the app with **`?demo=1`** to preload a Bhojpuri ↔ Tamil bridge state, follow [submission/judge-script.md](submission/judge-script.md), or watch the **[3-minute demo video](submission/vanisetu-demo.mp4)**. The 16:9 pitch deck is at [submission/pitch-deck.html](submission/pitch-deck.html) ([PDF](submission/vanisetu-pitch-deck.pdf)).
 
-### Submission Proof Checklist *(Populate Live Artifacts Before Finale)*
+### Verified In This Build
 
-- [ ] **Wispr Flow Word-Count Screenshot**: `[Attach Wispr Flow desktop/mobile word-count screenshot here]`
-- [ ] **90-Second Phone-Shot Demo + Build Video**: `[Add 90s captioned demo video URL + build clip URL here]`
-- [ ] **Three Dictated Wispr Flow Build/Test Prompts**:
-  1. **Prompt 1 (Worksite Wage + Overtime):** *"अरे भाई, uhh, matlab aaj ki dihadi, umm, 750 rupaye aur do ghante overtime UPI pe bhejna, theek hai?"* → Expected: **`Wispr Flow cleaned`** badge, fillers removed, **`₹750`** + **`2h OT`** pills, spoken Tamil translation.
-  2. **Prompt 2 (Scaffold Safety Urgent):** *"ए भैया, मचान ढीला बा आ हेलमेट नइखे, ऊपर चढ़े में डर लागता!"* → Expected: High-urgency `Work & Safety` card in Tamil + large high-contrast **Show** Billboard.
-  3. **Prompt 3 (Chitchat Guardrail):** *"आज मौसम बहुत अच्छा है, चाय पीते हैं"* → Expected: Silent no-match card (never auto-speaks guessed safety or medical advice).
+- **171 automated browser checks pass** against both the Vite preview and the Docker container: 132 smoke, 24 Wispr, 15 proxy.
+- **Zero-key startup** is exercised end to end: guided offline translation, device TTS, picture guides, SOS, shift log and both 6-turn sample conversations.
+- **Docker** is built from a clean context with no `.env`, no secrets and no network calls at boot; `/api/health` truthfully reports `wispr:false`, `ai:false`, `tts:false` until server keys are set.
+- **Honest disabled states**: the web build labels the two-phone relay card as native-only instead of pretending it works.
 
-### 20-Sentence Unscripted Accuracy Log *(4 Worker Languages × 5 Sentences)*
+### Not Included In This Build
 
-> Record unscripted natural utterances before finale submission (do not estimate numbers in advance).
+These are deliberately **not** claimed in the UI, README, deck or video:
 
-| Worker Language | Sentences Tested | Offline `Guided only` (`>= 0.58` / Guarded) | `Wispr Flow + AI` (Meaning Preserved) | Reviewer Notes |
-| :--- | :---: | :---: | :---: | :--- |
-| **Bhojpuri** (`bho` / `hi-IN`) | 5 unscripted | `_ / 5` *(pending run)* | `_ / 5` *(pending live key)* | Check `dihadi`, `thekedar`, Hindi number words |
-| **Hindi** (`hin` / `hi-IN`) | 5 unscripted | `_ / 5` *(pending run)* | `_ / 5` *(pending live key)* | Check noisy fillers + Hinglish mix |
-| **Odia** (`ori` / `or-IN`) | 5 unscripted | `_ / 5` *(pending run)* | `_ / 5` *(pending live key)* | Verify Wispr `or` auto-detect fallback |
-| **Bengali** (`ben` / `bn-IN`) | 5 unscripted | `_ / 5` *(pending run)* | `_ / 5` *(pending live key)* | Check clinic & overtime phrasing |
+- Native two-phone Nearby/Wi-Fi Direct relay (marked `2-phone: off` and `Pair` disabled).
+- Offline on-device ASR or a SQLite/local model cache.
+- Volume-key push-to-talk and a separate two-phone mode.
+- Any specific count of “Opus clips” or live Wispr benchmark numbers. The Wispr path is verified with a mocked API transport; no live key was available.
 
 ---
 
@@ -311,7 +316,7 @@ npm test
 
 | Suite | Checks | What It Verifies |
 | :--- | :---: | :--- |
-| [tests/smoke.mjs](tests/smoke.mjs) | **116** | Responsive layouts (`390×844`, `360×640`, `1280×900`), native-script empty state & hold hints, Caregiver lock (`780ms` / toast `Open`), spoken welcome guide, table-top flip, both 6-turn sample conversations, guide audio previews, feedback & replay, Emergency SOS (`108`/`112` & Kannada TTS), Gemini preset, explicit `Guided only` chip, multi-turn AI history & entity pills, localized quick replies, reload persistence, fullscreen Billboard, Shift Ledger spoken summary & WhatsApp share, spoken Hindi number words (`750`), compound intents, Hinglish urgent matching, `"Did you mean?"` guard (silent no-auto-speak), chitchat rejection, 15s Wispr Hero Beat, `?demo=1` preload, two-way PTT, and in-flight cancellation |
+| [tests/smoke.mjs](tests/smoke.mjs) | **132** | Two-panel walkie layout, green/orange panel colours, control strip (`status · flip · guides · SOS`), four tabs, five local and four worker language pickers, 180° flip, Settings sheet & dark theme, picture-guide tiles, 2-second SOS hold, all-guides sheet, offline text trial, spoken Hindi number words (`750`), compound intents, Hinglish urgent matching, `"Did you mean?"` guard (silent no-auto-speak), chitchat rejection, AI success/failure fallback, multi-turn AI history & entity pills, fullscreen Billboard, Shift Ledger spoken summary & WhatsApp share, both 6-turn sample conversations, `?demo=1` preload, two-way PTT, in-flight cancellation, `390×844`, `360×640`, `1280×900`, and zero console errors |
 | [tests/wispr.mjs](tests/wispr.mjs) | **24** | Wispr key persistence, `POST` request shape (`Bearer` auth, language mapping, 16 kHz `RIFF` WAV, `VaniSetu` app context), exclusive mic ownership (`__recognitionStarts === 0`), Bharat code-switched `Site terms` pills, latency badge, Tamil TTS output, 401 rejected-key handling, Odia auto-detect retry, and transient outage auto-downgrade to Device speech |
 | [tests/proxy.mjs](tests/proxy.mjs) | **15** | `/api/health`, `/api/wispr`, `/api/translate`, `/api/whisper`, and `/api/tts` proxy routes, server-key injection, conversation history & entity forwarding, CORS header bypass (`x-wispr-key`), `503`/`400`/`404` handling, SPA static routing, and `30 req/min/IP` rate limiter |
 
@@ -319,11 +324,11 @@ npm test
 
 - [x] Zero-key startup works on web & Docker (`Guided only` + `Device` mode)
 - [x] Server-side `/api/*` key proxy + neural TTS (`/api/tts`) + `30 req/min/IP` rate limiting implemented for Vercel & Docker
-- [x] `localStorage` conversation persistence + structured Shift Ledger (spoken readout & WhatsApp share) + lazy-loaded modal code-splitting (`~46 kB` gzip main chunk)
-- [x] Localized native-script UI cues, Caregiver lock on Settings, `?demo=1` preload, guide audio previews, and 1-tap quick replies across all 9 Indian languages
+- [x] `localStorage` conversation persistence + structured Shift Ledger (spoken readout & WhatsApp share) + eager-mounted sheets for reliable open/close transitions
+- [x] Localized native-script UI cues, status-pill Settings, `?demo=1` preload, picture guides, and 1-tap quick replies across all 9 Indian languages
 - [x] Capacitor 8 Android shell configured for `ai.vanisetu.app` / `VaniSetu` and synced via `npm run android:sync`
-- [x] 155 / 155 automated checks passing (`smoke.mjs` + `wispr.mjs` + `proxy.mjs`)
-- [ ] Add `WISPR_API_KEY` (server) or `VITE_WISPR_API_KEY` (`.env.local` for APK), complete the 20-sentence live benchmark table, and attach your Flow screenshot + 90s demo video before Round 3 presentation
+- [x] 171 / 171 automated checks passing (`smoke.mjs` + `wispr.mjs` + `proxy.mjs`)
+- [ ] Optional: add `WISPR_API_KEY` / `LLM_API_KEY` server keys to switch the status pill from `Offline · guided` to `Wispr + AI on`; the app is fully usable without them
 
 ---
 
@@ -336,21 +341,22 @@ npm test
 vanisetu/
 ├── .env.example                 Documented build-time VITE_* variables
 ├── capacitor.config.ts          Capacitor 8 appId (ai.vanisetu.app), appName (VaniSetu), plugins
-├── Dockerfile                   Multi-stage Node 22 build -> Nginx Alpine runtime (port 3000)
+├── Dockerfile                   Multi-stage Node 22 build -> Node runtime (port 3000)
 ├── docker-compose.yml           Maps 3000:3000 with zero required environment secrets
 ├── vercel.json                  SPA rewrite & security/cache headers
 ├── src/
-│   ├── App.tsx                  Voice turn orchestration, Billboard, Quick Replies, Shift Log, SOS
+│   ├── App.tsx                  View state, voice turns, sheet wiring, demo runner, SOS
 │   ├── components/
-│   │   ├── Header.tsx           Mode chip, Demo, Guides, 180° Flip, SOS, Settings
-│   │   ├── VoiceDock.tsx        Unified bottom voice capsule + live status strip
-│   │   ├── TalkButton.tsx       Hold-to-talk button with native hints & energy halo
-│   │   ├── TalkZone.tsx         Standalone rotated/bottom zones for table-top mode
-│   │   ├── ChatFeed.tsx         Cards, field-term pills, latency badge, quick replies
+│   │   ├── WalkieScreen.tsx     Two-panel home, control strip, quick phrases, demo ribbon
+│   │   ├── GuidesScreen.tsx     Picture-guide grid, offline banner, relay card, SOS hold
+│   │   ├── TabBar.tsx           Walkie / Guides / Log / Settings navigation
+│   │   ├── TalkButton.tsx       Full-width hold-to-talk button with native hints & waveform
+│   │   ├── LanguagePicker.tsx   Panel language trigger + native-script popover
+│   │   ├── ChatFeed.tsx         Log cards, field-term pills, latency badge, quick replies
 │   │   ├── BillboardModal.tsx   Fullscreen high-contrast placard for noisy environments
 │   │   ├── ShiftLogModal.tsx    Categorized session log with clipboard copy & .txt receipt
 │   │   ├── GuidesSheet.tsx      Work / Health / Pay picture guide tabs
-│   │   ├── SettingsDrawer.tsx   Wispr/LLM/Whisper keys, voice check, assessor text trial
+│   │   ├── SettingsDrawer.tsx   Wispr/LLM keys, voice check, text trial, shift tools
 │   │   ├── SimulateModal.tsx    Two 6-turn sample conversations
 │   │   └── EmergencyOverlay.tsx Fullscreen SOS + alarm + 108/112 dialing
 │   ├── data/
@@ -372,13 +378,15 @@ vanisetu/
 │       └── storage.ts           Env defaults & localStorage persistence
 ├── tests/
 │   ├── chrome.mjs               Cross-platform browser finder + speech synthesis/recognition stubs
-│   ├── smoke.mjs                116 E2E browser checks
+│   ├── smoke.mjs                132 E2E browser checks
 │   ├── wispr.mjs                24 Wispr Flow API, Odia retry & outage fallback checks
 │   └── proxy.mjs                15 server proxy (/api/*) & rate-limiter checks
 ├── submission/
-│   ├── pitch-deck.html          5-slide 16:9 widescreen HTML pitch deck
-│   ├── judge-script.md          1-page Round 3 judge script + offline backup plan
+│   ├── pitch-deck.html          Text-selectable 16:9 HTML pitch deck
+│   ├── judge-script.md          Judge walkthrough + offline backup plan
 │   ├── make-deck.mjs            Playwright 16:9 PDF generator
+│   ├── record-demo.mjs          Captioned 3-minute Playwright demo recorder
+│   ├── vanisetu-demo.mp4        Recorded walkthrough of the final UI
 │   └── vanisetu-pitch-deck.pdf  Generated 16:9 PDF pitch deck
 └── android/                     Synced Capacitor 8 Android Gradle project (ai.vanisetu.app)
 ```

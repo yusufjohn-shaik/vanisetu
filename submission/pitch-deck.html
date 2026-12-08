@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>VaniSetu — Round 3 Pitch Deck (16:9)</title>
+<title>VaniSetu — Pitch Deck (16:9)</title>
 <style>
   @page { size: 1280px 720px; margin: 0; }
   * { box-sizing: border-box; }
@@ -17,8 +17,8 @@
     width: 1280px;
     height: 720px;
     margin: 0 auto 20px;
-    padding: 46px 56px 34px;
-    background: #f7f4ec;
+    padding: 42px 56px 30px;
+    background: #F2EEE3;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -27,21 +27,21 @@
   }
   .slide:last-child { page-break-after: auto; margin-bottom: 0; }
   @media print {
-    body { background: #f7f4ec; }
+    body { background: #F2EEE3; }
     .slide { margin: 0; }
   }
   .topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
   }
   .kicker {
     display: inline-block;
     padding: 5px 12px;
     border-radius: 999px;
     background: #171512;
-    color: #f59e0b;
+    color: #F0A45C;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -50,21 +50,22 @@
   .tag-right {
     font-size: 13px;
     font-weight: 700;
-    color: #0f766e;
+    color: #0E5A4A;
   }
   h1 {
-    font-size: 46px;
+    font-size: 44px;
     line-height: 1.08;
     letter-spacing: -0.025em;
     margin: 0 0 14px;
     color: #171512;
   }
   h2 {
-    font-size: 36px;
+    font-size: 35px;
     line-height: 1.12;
     letter-spacing: -0.02em;
-    margin: 0 0 18px;
+    margin: 0 0 16px;
     color: #171512;
+    max-width: 1120px;
   }
   h3 {
     font-size: 17px;
@@ -73,48 +74,60 @@
   }
   p { margin: 0 0 10px; font-size: 16px; line-height: 1.45; }
   .lead {
-    font-size: 20px;
+    font-size: 19px;
     line-height: 1.4;
     color: #4c463d;
-    margin-bottom: 22px;
-    max-width: 1020px;
+    margin-bottom: 18px;
+    max-width: 720px;
   }
-  .grid { display: grid; gap: 18px; }
+  .grid { display: grid; gap: 16px; }
   .two { grid-template-columns: 1fr 1fr; }
   .three { grid-template-columns: repeat(3, 1fr); }
-  .card {
-    background: #fffdf8;
-    border: 1px solid rgba(23, 21, 18, 0.14);
-    border-top: 5px solid #f59e0b;
-    border-radius: 16px;
-    padding: 20px 22px;
+  .hero-grid { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 34px; flex: 1; min-height: 0; }
+  .hero-copy { display: flex; flex-direction: column; justify-content: center; }
+  .hero-phone { display: flex; align-items: center; justify-content: center; min-height: 0; }
+  .hero-phone img {
+    height: 552px;
+    width: auto;
+    border-radius: 28px;
+    border: 5px solid #171512;
+    box-shadow: 0 22px 44px rgba(23, 21, 18, 0.24);
+    background: #F2EEE3;
   }
-  .card.teal { border-top-color: #0f766e; }
+  .card {
+    background: #FFFDF8;
+    border: 1px solid rgba(23, 21, 18, 0.14);
+    border-top: 5px solid #B4531F;
+    border-radius: 16px;
+    padding: 18px 20px;
+  }
+  .card.teal { border-top-color: #0E5A4A; }
+  .card.red { border-top-color: #B3261E; }
   .card.dark {
     background: #171512;
     color: #faf7f0;
-    border-top-color: #f59e0b;
+    border-top-color: #B4531F;
   }
-  .card.dark h3 { color: #f59e0b; }
+  .card.dark h3 { color: #F0A45C; }
   .card.dark p, .card.dark li { color: #e5dfd3; }
-  ul { margin: 6px 0 0; padding-left: 20px; }
-  li { margin-bottom: 8px; font-size: 15.5px; line-height: 1.4; }
+  ul { margin: 6px 0 0; padding-left: 19px; }
+  li { margin-bottom: 7px; font-size: 15px; line-height: 1.4; }
   .quote {
-    margin-top: 18px;
-    padding: 16px 22px;
-    border-left: 6px solid #f59e0b;
+    margin-top: 16px;
+    padding: 14px 20px;
+    border-left: 6px solid #B4531F;
     border-radius: 0 14px 14px 0;
-    background: #fffdf8;
-    font-size: 18px;
+    background: #FFFDF8;
+    font-size: 17px;
     font-weight: 600;
     color: #171512;
   }
   .quote small {
     display: block;
     margin-top: 4px;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 500;
-    color: #766f63;
+    color: #6B6558;
   }
   .metric-row {
     display: grid;
@@ -123,36 +136,37 @@
     margin-top: 16px;
   }
   .metric-box {
-    padding: 16px 20px;
+    padding: 14px 18px;
     border-radius: 14px;
-    background: #fffdf8;
+    background: #FFFDF8;
     border: 1px solid rgba(23, 21, 18, 0.14);
   }
   .metric-num {
-    font-size: 38px;
+    font-size: 34px;
     font-weight: 800;
     line-height: 1;
-    color: #0f766e;
+    color: #0E5A4A;
   }
-  .metric-num.warn { color: #d97706; }
+  .metric-num.warn { color: #B4531F; }
+  .metric-box p { font-size: 13.5px; margin: 7px 0 0; color: #4c463d; }
   table {
     width: 100%;
     border-collapse: collapse;
-    background: #fffdf8;
+    background: #FFFDF8;
     border-radius: 12px;
     overflow: hidden;
-    font-size: 15px;
+    font-size: 14.5px;
   }
   th, td {
     border: 1px solid rgba(23, 21, 18, 0.12);
-    padding: 11px 14px;
+    padding: 10px 13px;
     text-align: left;
     vertical-align: top;
   }
   th {
     background: #171512;
     color: #faf7f0;
-    font-size: 13px;
+    font-size: 12.5px;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
@@ -160,168 +174,220 @@
     display: inline-block;
     padding: 3px 10px;
     border-radius: 999px;
-    background: rgba(245, 158, 11, 0.18);
-    color: #92400e;
+    background: rgba(180, 83, 31, 0.16);
+    color: #7c3512;
     font-size: 12px;
     font-weight: 700;
     margin-right: 6px;
   }
   .pill.teal {
-    background: rgba(20, 184, 166, 0.18);
-    color: #115e59;
+    background: rgba(14, 90, 74, 0.14);
+    color: #0E5A4A;
   }
+  .fine { font-size: 12px; color: #6B6558; line-height: 1.4; }
   .footer {
     margin-top: auto;
-    padding-top: 12px;
-    border-top: 1px solid rgba(23, 21, 18, 0.14);
+    padding-top: 11px;
+    border-top: 1px solid rgba(23, 21, 18, 0.16);
     display: flex;
     justify-content: space-between;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
-    color: #766f63;
+    color: #6B6558;
   }
+  .slide-1 h1 { font-size: 40px; margin-bottom: 10px; }
+  .slide-1 .lead { font-size: 17px; line-height: 1.36; margin-bottom: 12px; }
+  .slide-1 .hero-grid { gap: 24px; }
+  .slide-1 .card { padding: 14px 16px; }
+  .slide-1 h3 { font-size: 15.5px; margin-bottom: 5px; }
+  .slide-1 li { font-size: 13.6px; line-height: 1.34; margin-bottom: 4px; }
+  .slide-1 .hero-phone img { height: 532px; }
+  .product-grid { display: grid; grid-template-columns: 1.22fr 0.78fr; gap: 28px; flex: 1; min-height: 0; }
+  .product-stack { display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+  .product-stack .card { padding: 14px 18px; }
+  .product-stack h3 { font-size: 16.5px; margin-bottom: 5px; }
+  .product-stack p { font-size: 14.5px; line-height: 1.38; margin-bottom: 5px; }
+  .phone-pair { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .phone-pair figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .phone-pair img { height: 462px; width: auto; border-radius: 22px; border: 4px solid #171512; box-shadow: 0 14px 30px rgba(23,21,18,.2); }
+  .phone-pair figcaption { font-size: 11px; font-weight: 700; color: #6B6558; letter-spacing: .03em; }
 </style>
 </head>
 <body>
 
-<!-- SLIDE 1: PROBLEM -->
-<section class="slide">
+<!-- SLIDE 1: PROBLEM + PRODUCT -->
+<section class="slide slide-1">
   <div class="topbar">
-    <span class="kicker">01 · Problem &amp; Zero-Literacy Reality</span>
+    <span class="kicker">01 · The zero-literacy reality</span>
     <span class="tag-right">VaniSetu · बोल सेतु</span>
   </div>
-  <h1>A worker's voice shouldn't need an English keyboard or a middleman.</h1>
-  <p class="lead">Across India's construction sites, a Bhojpuri worker cannot warn a Tamil supervisor about a loose scaffold or confirm a ₹750 daily wage without waiting for a bilingual contractor.</p>
-  <div class="grid two">
-    <div class="card">
-      <h3>What breaks on site today</h3>
-      <ul>
-        <li><b>Low-literacy friction:</b> Workers speak fluently, but cannot read menus or type across scripts.</li>
-        <li><b>Silent wage &amp; safety loss:</b> ₹200 deductions, overtime hours, and scaffold hazards go undocumented.</li>
-        <li><b>Noisy, low-connectivity reality:</b> Concrete mixers drown out small speakers and basement/remote sites drop 4G.</li>
-      </ul>
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <h1>A worker's voice shouldn't need an English keyboard or a middleman.</h1>
+      <p class="lead">A Bhojpuri worker cannot warn a Tamil supervisor about a loose scaffold or confirm a ₹750 daily wage without waiting for a bilingual contractor. Every digital tool assumes he can read, type and stay online.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>What breaks on site today</h3>
+          <ul>
+            <li><b>Low-literacy friction:</b> workers speak fluently, but cannot read menus or type across scripts.</li>
+            <li><b>Silent wage &amp; safety loss:</b> ₹200 deductions, overtime hours and scaffold hazards go undocumented.</li>
+            <li><b>Noisy, low-connectivity reality:</b> concrete mixers drown out speakers and basement sites drop 4G.</li>
+          </ul>
+        </div>
+        <div class="card teal">
+          <h3>VaniSetu's wedge</h3>
+          <ul>
+            <li><b>One pair first:</b> Bhojpuri / Hindi migrant workers ↔ Tamil / Kannada supervisors.</li>
+            <li><b>Three workflows:</b> site safety, daily wages &amp; overtime, clinic dosage.</li>
+            <li><b>Zero-typing surface:</b> two-panel walkie-talkie, picture guides, spoken shift log.</li>
+          </ul>
+        </div>
+      </div>
     </div>
-    <div class="card teal">
-      <h3>Our Beachhead Wedge</h3>
-      <ul>
-        <li><b>One pair to win first:</b> Bhojpuri / Hindi migrant workers ↔ Tamil / Kannada site supervisors.</li>
-        <li><b>Three high-stakes workflows:</b> Site Safety, Daily Wages &amp; Overtime, and Clinic/Pharmacy Dosage.</li>
-        <li><b>Zero-typing interface:</b> Twin color-coded Hold-to-Talk capsules, 180° table-flip, and Picture Guides.</li>
-      </ul>
+    <div class="hero-phone">
+      <img src="screenshots/walkie.png" alt="VaniSetu two-panel walkie-talkie: green Tamil local panel above an orange Bhojpuri worker panel" />
     </div>
   </div>
-  <div class="quote">
-    “[Insert real 1-sentence quote from your 10-minute non-English user field test before stage pitch]”
-    <small>Real field validation · Construction crew / clinic dry-run</small>
-  </div>
-  <div class="footer"><span>VaniSetu — Scaler × Wispr Flow Round 3</span><span>1 / 5</span></div>
+  <div class="footer"><span>vanisetu-theta.vercel.app · github.com/yusufjohn-shaik/vanisetu · Docker one-command start</span><span>1 / 6</span></div>
 </section>
 
-<!-- SLIDE 2: LIVE DEMO & WISPR FLOW PROOF -->
+<!-- SLIDE 2: PRODUCT -->
 <section class="slide">
   <div class="topbar">
-    <span class="kicker">02 · 90-Second Demo &amp; Wispr Flow Hero</span>
-    <span class="tag-right">Bhojpuri ↔ Tamil · Safety + ₹750 Wage</span>
+    <span class="kicker">02 · Product walkthrough</span>
+    <span class="tag-right">Green local · orange worker · one control strip</span>
   </div>
-  <h2>Messy Hinglish with fillers → Wispr clean transcript → Tamil speech &amp; Bhojpuri receipt</h2>
+  <h2>One screen. Two speakers. No reading required.</h2>
+  <div class="product-grid">
+    <div class="product-stack">
+      <div class="card">
+        <h3>1 · Worker holds and speaks</h3>
+        <p>The orange panel carries the worker's language trigger, a full-width talk button and four picture-phrase chips. Native script is backed by Roman phonetics.</p>
+        <p class="fine">Bhojpuri, Hindi, Odia or Bengali → Tamil, Kannada, Malayalam, Marathi or Gujarati.</p>
+      </div>
+      <div class="card teal">
+        <h3>2 · Local panel answers aloud</h3>
+        <p>The green panel speaks the translation through the device voice, shows it large, and opens a fullscreen billboard for noisy sites with one tap.</p>
+        <p class="fine">Tap Replay any time. No account, no login, no reading test.</p>
+      </div>
+      <div class="card red">
+        <h3>3 · Safety and accountability</h3>
+        <p>A 2-second SOS hold opens Emergency Mode with spoken alerts and <b>tel:108</b> / <b>tel:112</b>. Every turn lands in the Log and a spoken Shift Ledger.</p>
+        <p class="fine">31 offline picture guides. The relay card is clearly marked native-only in the web build.</p>
+      </div>
+    </div>
+    <div class="phone-pair">
+      <figure><img src="screenshots/guides.png" alt="Picture Guides screen with offline banner, guide tiles, relay card and SOS hold" /><figcaption>GUIDES</figcaption></figure>
+      <figure><img src="screenshots/log.png" alt="Conversation log with bilingual cards, replay, quick replies and feedback" /><figcaption>LOG</figcaption></figure>
+    </div>
+  </div>
+  <div class="footer"><span>Walkie · Guides · Log · Settings — four thumb-sized tabs</span><span>2 / 6</span></div>
+</section>
+
+<!-- SLIDE 3: WISPR + FALLBACK -->
+<section class="slide">
+  <div class="topbar">
+    <span class="kicker">03 · Speech pipeline</span>
+    <span class="tag-right">Wispr Flow when online · guided when not</span>
+  </div>
+  <h2>Cloud accuracy is a boost, never a dependency.</h2>
   <div class="grid three">
     <div class="card dark">
-      <h3>1. Capture &amp; Wispr Flow</h3>
-      <p>Off-thread <b>AudioWorklet</b> streams 16 kHz mono WAV to Wispr Flow with a <b>21-term Bharat dictionary</b> (<i>dihadi, thekedar, scaffold, UPI</i>).</p>
-      <p style="margin-top:10px;"><span class="pill">Raw fillers</span> “uhh, matlab, 750 rupaye aur do ghante overtime...”</p>
-      <p><span class="pill teal">Flow cleaned</span> “आज की दिहाड़ी 750 रुपये और 2 घंटे ओवरटाइम UPI में भेज दो”</p>
+      <h3>Capture</h3>
+      <p>An off-thread <b>AudioWorklet</b> records 16 kHz mono WAV and sends it to Wispr Flow with a <b>21-term Bharat dictionary</b> (<i>dihadi, thekedar, scaffold, UPI</i>).</p>
+      <p><span class="pill">Raw</span> “uhh, matlab, dihadi, umm, 750 rupaye…”<br /><span class="pill teal">Cleaned</span> “आज की दिहाड़ी 750 रुपये और 2 घंटे ओवरटाइम UPI में भेज दो”</p>
     </div>
     <div class="card teal">
-      <h3>2. Speak, Show &amp; Confirm</h3>
-      <p>Multi-turn AI translates with full conversation memory into spoken <b>Tamil neural audio</b> (`/api/tts`) + <b>Show Billboard</b> placard for noisy sites.</p>
-      <p style="margin-top:10px;">Supervisor taps 1 native-script quick reply (<i>இப்போ ஏற்பாடு பண்றேன்</i>) without touching the mic.</p>
+      <h3>Translate &amp; speak</h3>
+      <p>With an LLM key, multi-turn AI translates into spoken Tamil and extracts ₹ pay, overtime and safety entities. Without a key, the offline phrasebook handles all 40 scenarios.</p>
+      <p class="fine">Voice output is device TTS by default; a server TTS route is available when configured.</p>
     </div>
     <div class="card">
-      <h3>3. Spoken Accountability Ledger</h3>
-      <p>Automatically extracts <b>₹750</b> + <b>2h OT</b> + safety items into the Shift Safety &amp; Pay Log.</p>
-      <p style="margin-top:10px;">Worker taps <b>हिसाब सुनीं</b> to hear their confirmed pay read back in <b>Bhojpuri</b>, or shares a WhatsApp receipt.</p>
+      <h3>Degrade, never dead-end</h3>
+      <p>Wispr failure retries Odia without a language filter, then falls back to Whisper or device speech. If everything is offline, the guided matcher still works.</p>
+      <p class="fine">A low-confidence guess is shown as “Did you mean?” and is never auto-spoken.</p>
     </div>
   </div>
   <div class="metric-row">
     <div class="metric-box">
-      <div class="metric-num">~2–4s</div>
-      <p><b>VaniSetu time-to-understanding</b> per turn (Wispr Flow + AI/Guided + Neural TTS + Billboard)</p>
+      <div class="metric-num">0 keys</div>
+      <p><b>Required to start.</b> The container boots with `docker compose up --build`; offline guidance, guides, SOS and both sample conversations work immediately.</p>
     </div>
     <div class="metric-box">
-      <div class="metric-num warn">5+ min</div>
-      <p><b>Status quo on site:</b> hand gestures, misunderstandings, or pausing work to find a bilingual supervisor</p>
+      <div class="metric-num warn">3 layers</div>
+      <p><b>Wispr Flow → Whisper / device STT → offline phrasebook.</b> The status pill tells the truth: “Offline · guided”, “Wispr on”, “AI on” or “Wispr + AI on”.</p>
     </div>
   </div>
-  <div class="footer"><span>Preloaded demo: ?demo=1 · Backup: 15s Wispr Hero Beat inside Demo menu</span><span>2 / 5</span></div>
+  <div class="footer"><span>Wispr transport verified with a mocked API in the automated suite; live-key benchmark is not claimed.</span><span>3 / 6</span></div>
 </section>
 
-<!-- SLIDE 3: WEDGE & COMPETITIVE MOAT -->
+<!-- SLIDE 4: MOAT -->
 <section class="slide">
   <div class="topbar">
-    <span class="kicker">03 · Competitive Moat</span>
+    <span class="kicker">04 · Competitive moat</span>
     <span class="tag-right">Why not Google Translate?</span>
   </div>
-  <h2>Google Translate assumes literacy, connectivity, and typing. We assume none.</h2>
+  <h2>Google Translate assumes literacy, connectivity and typing. We assume none.</h2>
   <table>
     <tr>
-      <th style="width:22%">Capability</th>
-      <th style="width:36%">Google Translate Conversation Mode</th>
-      <th style="width:42%">VaniSetu</th>
+      <th style="width:21%">Capability</th>
+      <th style="width:35%">Google Translate Conversation Mode</th>
+      <th style="width:44%">VaniSetu</th>
     </tr>
     <tr>
-      <td><b>Zero-Literacy UX</b></td>
+      <td><b>Zero-literacy UX</b></td>
       <td>English menus, small buttons, requires reading confidence scores or manual edits.</td>
-      <td>Native-script UI across 9 Indian languages, spoken onboarding, Caregiver-locked Settings, Picture Guides with audio preview.</td>
+      <td>Native-script UI across 9 Indian languages, two-panel walkie layout, picture guides and one-tap Settings.</td>
     </tr>
     <tr>
-      <td><b>Noisy Worksites &amp; Code-Mix</b></td>
+      <td><b>Noisy sites &amp; code-mix</b></td>
       <td>Drops filler-heavy Hinglish / rural Bhojpuri and domain jargon (<i>dihadi, harness</i>).</td>
-      <td><b>Wispr Flow + 21-term Bharat dictionary</b> + Show-to-Listener high-contrast Billboard + 108/112 SOS alarm.</td>
+      <td><b>Wispr Flow + 21-term Bharat dictionary</b>, fullscreen billboard and a 2-second SOS hold with 108/112.</td>
     </tr>
     <tr>
-      <td><b>Offline Safety Guard</b></td>
+      <td><b>Offline safety guard</b></td>
       <td>Degrades without downloaded packs; no domain confirmation when uncertain.</td>
-      <td><b>40 guided scenarios</b> work offline with Indian number-word parsing + <b>“Did you mean: [picture]?”</b> guard (never auto-speaks low-confidence guesses).</td>
+      <td><b>40 guided scenarios</b> work offline with Indian number-word parsing and a <b>“Did you mean: [picture]?”</b> guard that never auto-speaks low-confidence guesses.</td>
     </tr>
     <tr>
-      <td><b>Worksite Accountability</b></td>
+      <td><b>Worksite accountability</b></td>
       <td>Ephemeral chat history; nothing structured saved for worker or contractor.</td>
-      <td><b>Shift Safety &amp; Pay Ledger</b> extracts ₹ wages, overtime &amp; hazards, reads summary back in worker's voice, exports to WhatsApp.</td>
+      <td><b>Shift Safety &amp; Pay Ledger</b> extracts ₹ wages, overtime and hazards, reads the summary back in the worker's language, and exports to WhatsApp.</td>
     </tr>
   </table>
-  <div class="footer"><span>Moat = Domain dictionary + Offline safety guard + Spoken pay/safety ledger</span><span>3 / 5</span></div>
+  <div class="footer"><span>Moat = domain dictionary + offline confirmation guard + spoken pay/safety ledger</span><span>4 / 6</span></div>
 </section>
 
-<!-- SLIDE 4: DISTRIBUTION -->
+<!-- SLIDE 5: DISTRIBUTION -->
 <section class="slide">
   <div class="topbar">
-    <span class="kicker">04 · Site-First Distribution</span>
-    <span class="tag-right">Zero App-Store Ad Spend</span>
+    <span class="kicker">05 · Site-first distribution</span>
+    <span class="tag-right">Zero app-store ad spend</span>
   </div>
   <h2>Reach workers through the people who already gather them every morning.</h2>
   <div class="grid three">
     <div class="card">
-      <h3>Phase 1 · Morning Toolbox Talks</h3>
+      <h3>Phase 1 · Morning toolbox talks</h3>
       <ul>
         <li>Partner with safety NGOs and labor contractors on 2 active sites (Bhojpuri ↔ Tamil).</li>
-        <li>Site QR poster opens web app directly — zero Play Store install friction.</li>
-        <li>Train 1 site "VaniSetu buddy" per crew in 5 minutes using spoken onboarding.</li>
+        <li>Site QR poster opens the web app directly — no Play Store friction.</li>
+        <li>Train one “VaniSetu buddy” per crew in five minutes with the built-in sample conversation.</li>
       </ul>
     </div>
     <div class="card teal">
-      <h3>Phase 2 · Supervisor Pull</h3>
+      <h3>Phase 2 · Supervisor pull</h3>
       <ul>
-        <li>Supervisors save time with 1-tap native quick replies and instant hazard clarity.</li>
-        <li>Shift Ledger turns daily verbal wage &amp; overtime promises into verifiable logs.</li>
-        <li>Reduces contractor disputes and safety near-misses.</li>
+        <li>Supervisors save time with native one-tap replies and instant hazard clarity.</li>
+        <li>The Shift Ledger turns verbal wage and overtime promises into a verifiable receipt.</li>
+        <li>Fewer contractor disputes and safety near-misses.</li>
       </ul>
     </div>
     <div class="card dark">
-      <h3>Phase 3 · Worker WhatsApp Loop</h3>
+      <h3>Phase 3 · Worker WhatsApp loop</h3>
       <ul>
         <li>Workers share their bilingual Shift Safety &amp; Pay receipt via WhatsApp to family or co-workers.</li>
-        <li>Each migrant crew carries VaniSetu across sites, clinics, and ration shops.</li>
-        <li>Expand from construction to factories, agriculture, and domestic work.</li>
+        <li>Each migrant crew carries VaniSetu across sites, clinics and ration shops.</li>
+        <li>Expand from construction to factories, agriculture and domestic work.</li>
       </ul>
     </div>
   </div>
@@ -329,45 +395,55 @@
     One QR poster at a site gate replaces 500 app-store download links.
     <small>Web + Docker + Capacitor Android (ai.vanisetu.app) share one codebase</small>
   </div>
-  <div class="footer"><span>Initial target: 2 construction crews → 5 partner sites → adjacent blue-collar hubs</span><span>4 / 5</span></div>
+  <div class="footer"><span>Initial target: 2 construction crews → 5 partner sites → adjacent blue-collar hubs</span><span>5 / 6</span></div>
 </section>
 
-<!-- SLIDE 5: VERIFICATION, ACCURACY & ASK -->
+<!-- SLIDE 6: PROOF, ROADMAP, ASK -->
 <section class="slide">
   <div class="topbar">
-    <span class="kicker">05 · Engineering Proof, Benchmarks &amp; Ask</span>
-    <span class="tag-right">Production-Hardened Prototype</span>
+    <span class="kicker">06 · Engineering proof &amp; ask</span>
+    <span class="tag-right">171 automated checks passing</span>
   </div>
-  <h2>Built to survive venue Wi-Fi, noisy sites, and real field validation.</h2>
+  <h2>Built to survive venue Wi-Fi, noisy sites and honest scrutiny.</h2>
   <div class="grid three">
     <div class="card teal">
-      <h3>Verified Today</h3>
+      <h3>Verified today</h3>
       <ul>
-        <li><b>Zero-leak `/api/*` proxy:</b> `/api/wispr`, `/api/translate`, `/api/whisper`, `/api/tts` with `30 req/min/IP` rate limit.</li>
-        <li><b>Multi-layer fallback:</b> Wispr Flow → Whisper on same WAV → Device STT → 40 Guided Phrases.</li>
-        <li><b>Automated suite:</b> Playwright E2E + proxy checks + Capacitor 8 Android synced (`ai.vanisetu.app`).</li>
+        <li><b>171 Playwright checks:</b> 132 UI, 24 Wispr, 15 proxy.</li>
+        <li><b>Zero-leak `/api/*` proxy:</b> Wispr, translate, Whisper, TTS; 30 req/min/IP.</li>
+        <li><b>One-command Docker:</b> no `.env`, no secrets, HTTP 200 on port 3000.</li>
+        <li>Zero console errors at 390×844, 360×640 and 1280×900.</li>
       </ul>
     </div>
     <div class="card">
-      <h3>20-Sentence Unscripted Benchmark</h3>
-      <p style="font-size:13.5px; color:#4c463d; margin-bottom:8px;">Test protocol across 4 languages (Bhojpuri, Hindi, Odia, Tamil) with live keys:</p>
-      <table style="font-size:13px;">
-        <tr><th>Mode</th><th>Tested</th><th>Accuracy</th></tr>
-        <tr><td>Wispr + AI (Free-form)</td><td>20 phrases</td><td><i>[Record live run]</i></td></tr>
-        <tr><td>Guided + Confirm Guard</td><td>20 phrases</td><td><i>[Record live run]</i></td></tr>
-      </table>
-      <p style="font-size:12.5px; color:#766f63; margin-top:8px;">Includes number preservation (₹750), Hinglish fillers, and no-false-speak verification.</p>
+      <h3>What we do not claim</h3>
+      <ul>
+        <li>No native two-phone relay in the web build (button disabled, labelled native-only).</li>
+        <li>No offline ASR, SQLite cache, volume-key PTT or hidden “Opus clip” library.</li>
+        <li>No live Wispr benchmark numbers without a live key; the transport is tested with a mock.</li>
+        <li>No fabricated field quote or user count.</li>
+      </ul>
     </div>
     <div class="card dark">
-      <h3>90-Day Roadmap &amp; Ask</h3>
+      <h3>90-day roadmap &amp; ask</h3>
       <ul>
-        <li><b>Next 30 days:</b> On-site 30-worker pilot + dialect tuning in Bengaluru &amp; Chennai.</li>
-        <li><b>Next 60 days:</b> Two-phone remote relay + contractor safety compliance summary.</li>
-        <li><b>Our Ask:</b> Introductions to 2–5 construction contractors / safety NGOs + Wispr Flow API credits for the first 5-site pilot.</li>
+        <li><b>Next 30 days:</b> on-site 30-worker pilot and dialect tuning in Bengaluru &amp; Chennai.</li>
+        <li><b>Next 60 days:</b> native two-phone relay and contractor safety summary.</li>
+        <li><b>Ask:</b> introductions to 2–5 contractors or safety NGOs plus Wispr Flow credits for the first five-site pilot.</li>
       </ul>
     </div>
   </div>
-  <div class="footer"><span>Live Demo: ?demo=1 · Run locally: docker compose up --build</span><span>5 / 5</span></div>
+  <div class="metric-row">
+    <div class="metric-box">
+      <div class="metric-num">9 languages</div>
+      <p>4 worker languages × 5 local languages, with native script, phonetics and native hold hints.</p>
+    </div>
+    <div class="metric-box">
+      <div class="metric-num">31 guides</div>
+      <p>Picture-first safety, health, pay and ration situations available without a network.</p>
+    </div>
+  </div>
+  <div class="footer"><span>vanisetu-theta.vercel.app/?demo=1 · docker compose up --build · github.com/yusufjohn-shaik/vanisetu</span><span>6 / 6</span></div>
 </section>
 
 </body>

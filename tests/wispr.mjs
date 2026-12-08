@@ -46,6 +46,9 @@ page.on('console', (message) => {
   errors.push(`console: ${text}`)
 })
 
+const goWalkie = () => page.getByRole('button', { name: 'Walkie-Talkie', exact: true }).click()
+const goLog = () => page.getByRole('button', { name: 'Log', exact: true }).click()
+
 const corsHeaders = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'POST, OPTIONS',
@@ -79,13 +82,7 @@ await page.route('https://platform-api.wisprflow.ai/**', async (route) => {
 try {
   console.log('\n== Wispr Flow integration ==')
   await page.goto(BASE, { waitUntil: 'networkidle' })
-  const settingsBtn = page.getByRole('button', { name: 'Open settings' })
-  const settingsBox = await settingsBtn.boundingBox()
-  if (!settingsBox) throw new Error('No settings button')
-  await page.mouse.move(settingsBox.x + settingsBox.width / 2, settingsBox.y + settingsBox.height / 2)
-  await page.mouse.down()
-  await page.waitForTimeout(880)
-  await page.mouse.up()
+  await page.locator('.walk-status').click()
   await page.waitForSelector('.settings-panel')
 
   check('Wispr section is visible', (await page.getByText('Wispr Flow speech').count()) >= 1)
@@ -102,10 +99,10 @@ try {
   )
   check('Wispr success toast', (await page.getByText(/Wispr Flow speech enabled/i).count()) >= 1)
 
-  const button = page.locator('.zone-labour .talk-button')
+  const button = page.locator('.walk-panel.is-labour .talk-button')
   const holdLabour = async (durationMs, onListening) => {
     await page.waitForFunction(() => {
-      const btn = document.querySelector('.zone-labour .talk-button')
+      const btn = document.querySelector('.walk-panel.is-labour .talk-button')
       return btn && !btn.hasAttribute('disabled')
     })
     await page.waitForTimeout(320)
@@ -119,9 +116,10 @@ try {
   }
 
   await holdLabour(1500, async () => {
-    check('Wispr turn enters listening state', (await page.locator('.zone-labour.is-listening').count()) === 1)
+    check('Wispr turn enters listening state', (await page.locator('.walk-panel.is-labour .talk-button.is-active').count()) === 1)
   })
 
+  await goLog()
   await page.waitForFunction(() => document.querySelectorAll('.chat-card').length === 1, null, {
     timeout: 20000,
   })
@@ -162,29 +160,39 @@ try {
 
   /* Bharat code-switched field terms + latency ----------------------- */
   console.log('\n== Wispr Bharat code-switching ==')
+  await goWalkie()
   wisprReply = { text: 'आज की dihadi और 2 ghante overtime UPI में भेज दो', detected_language: 'hi' }
   await holdLabour(1100)
+  await goLog()
   await page.waitForFunction(() => document.querySelectorAll('.chat-card').length === 2, null, {
     timeout: 20000,
   })
   const secondCard = page.locator('.chat-card').nth(1)
   const termsText = await secondCard.locator('.field-terms-row').innerText()
-  check('Wispr Bharat code-switched terms highlighted', /dihadi/i.test(termsText) && /overtime/i.test(termsText) && /UPI/i.test(termsText), termsText)
+  check(
+    'Wispr Bharat code-switched terms highlighted',
+    /dihadi/i.test(termsText) && /overtime/i.test(termsText) && /UPI/i.test(termsText),
+    termsText,
+  )
   check('card latency pill rendered', (await secondCard.locator('.card-latency').count()) === 1)
 
   /* Failure path ----------------------------------------------------- */
   console.log('\n== Wispr failure fallback ==')
   wisprStatus = 401
   const cardsBefore = await page.locator('.chat-card').count()
+  await goWalkie()
   await holdLabour(950)
   await page.waitForSelector('.toast-warning', { timeout: 15000 })
   const toastText = await page.locator('.toast-warning').innerText()
   check('rejected key is explained', /Wispr Flow.*rejected/i.test(toastText), toastText)
+  await goLog()
+  await page.waitForTimeout(250)
   check('failed Wispr turn adds no card', (await page.locator('.chat-card').count()) === cardsBefore)
 
   /* Odia unsupported language auto-detect retry ---------------------- */
   console.log('\n== Wispr Odia auto-detect retry ==')
-  await page.locator('.lang-chip-wrap .lang-trigger[aria-label^="Worker language"]').click()
+  await goWalkie()
+  await page.locator('.walk-panel.is-labour .lang-trigger').click()
   await page.locator('.lang-popover[aria-label="Worker language"] .lang-pill').filter({ hasText: 'ଓଡ଼ିଆ' }).click()
   await page.waitForFunction(() => !document.querySelector('.lang-popover'))
   const requestsBeforeOdia = requests.length
@@ -219,6 +227,7 @@ try {
   })
   wisprStatus = 200
   await holdLabour(950)
+  await goLog()
   await page.waitForFunction((before) => document.querySelectorAll('.chat-card').length === before + 1, cardsBefore, {
     timeout: 20000,
   })
@@ -232,23 +241,28 @@ try {
   console.log('\n== Wispr outage auto-downgrade ==')
   wisprStatus = 503
   const cardsBeforeOutage = await page.locator('.chat-card').count()
+  await goWalkie()
   await holdLabour(950)
   await page.waitForSelector('.toast-warning', { timeout: 15000 })
   const outageToast = await page.locator('.toast-warning').innerText()
   check('transient Wispr error activates device speech backup', /Device speech backup/i.test(outageToast), outageToast)
   await holdLabour(950)
+  await goLog()
   await page.waitForFunction(
     (before) => document.querySelectorAll('.chat-card').length === before + 1,
     cardsBeforeOutage,
     { timeout: 15000 },
   )
-  check('subsequent press succeeds via Device backup without reconfiguring', (await page.evaluate(() => window.__recognitionStarts)) >= 1)
+  check(
+    'subsequent press succeeds via Device backup without reconfiguring',
+    (await page.evaluate(() => window.__recognitionStarts)) >= 1,
+  )
 
   check('no console or page errors', errors.length === 0, errors.join(' | '))
 } catch (error) {
   const diag = await page.evaluate(() => ({
     cards: document.querySelectorAll('.chat-card').length,
-    listening: document.querySelectorAll('.is-listening').length,
+    listening: document.querySelectorAll('.talk-button.is-active').length,
     processing: document.querySelectorAll('.live-bubble.is-processing').length,
     toasts: [...document.querySelectorAll('.toast')].map((el) => el.textContent),
   })).catch(() => null)

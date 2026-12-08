@@ -5,9 +5,11 @@ import {
   Cloud,
   Eye,
   EyeOff,
+  FileText,
   KeyRound,
   LockKeyhole,
   Moon,
+  Play,
   RefreshCw,
   Settings,
   ShieldCheck,
@@ -40,6 +42,8 @@ interface SettingsDrawerProps {
   onThemeChange: (theme: ThemeMode) => void
   onTextTrial: (text: string) => void
   onClearChat: () => void
+  onOpenShiftLog?: () => void
+  onOpenSimulate?: () => void
 }
 
 const DEFAULT_BASE_URL = 'https://api.openai.com/v1'
@@ -67,6 +71,8 @@ export function SettingsDrawer({
   onThemeChange,
   onTextTrial,
   onClearChat,
+  onOpenShiftLog,
+  onOpenSimulate,
 }: SettingsDrawerProps) {
   const [draft, setDraft] = useState<ApiSettings>(settings)
   const [showLlm, setShowLlm] = useState(false)
@@ -165,6 +171,35 @@ export function SettingsDrawer({
             </p>
           </div>
         </div>
+
+        {(onOpenShiftLog || onOpenSimulate) && (
+          <div className="settings-tools">
+            {onOpenShiftLog && (
+              <button
+                type="button"
+                className="settings-tool-btn"
+                onClick={() => {
+                  void hapticTap('light')
+                  onOpenShiftLog()
+                }}
+              >
+                <FileText size={15} /> Shift log
+              </button>
+            )}
+            {onOpenSimulate && (
+              <button
+                type="button"
+                className="settings-tool-btn"
+                onClick={() => {
+                  void hapticTap('light')
+                  onOpenSimulate()
+                }}
+              >
+                <Play size={15} /> Play sample
+              </button>
+            )}
+          </div>
+        )}
 
         <section className="settings-section">
           <div className="settings-section-head">

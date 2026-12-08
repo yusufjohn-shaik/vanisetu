@@ -178,8 +178,8 @@ export function ChatFeed({
               </h3>
               <p className="empty-headline-sub">Speak in your voice.</p>
               <p>
-                {LANGUAGES[workerLang].native} to {LANGUAGES[localLang].native} — hold a button below and speak
-                normally.
+                {LANGUAGES[workerLang].native} to {LANGUAGES[localLang].native} — hold a button on the Walkie
+                screen and speak normally.
               </p>
             </div>
 

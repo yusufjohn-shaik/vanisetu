@@ -16,6 +16,7 @@ interface TalkButtonProps {
   disabled: boolean
   demoActive: boolean
   showInlineWave?: boolean
+  variant?: 'compact' | 'panel'
   onStart: () => void
   onStop: () => void
 }
@@ -29,6 +30,7 @@ export function TalkButton({
   disabled,
   demoActive,
   showInlineWave = false,
+  variant = 'compact',
   onStart,
   onStop,
 }: TalkButtonProps) {
@@ -37,7 +39,22 @@ export function TalkButton({
   const [haloScale, setHaloScale] = useState(1)
   const pressedRef = useRef(false)
   const roleLabel = side === 'labour' ? 'Worker' : 'Local'
-  const waveColor = side === 'labour' ? '#1D1404' : '#042421'
+  const waveColor = side === 'labour' ? '#FFF3E4' : '#F2F7F0'
+  const panel = variant === 'panel'
+  const panelTitle = listening
+    ? language.releaseHint
+    : processing
+      ? 'Working…'
+      : side === 'labour'
+        ? language.holdHint
+        : 'Hold to talk'
+  const panelSub = listening
+    ? 'Release to translate'
+    : processing
+      ? 'Translating…'
+      : side === 'labour'
+        ? 'Hold to talk'
+        : language.holdHint
 
   useEffect(() => {
     if (!listening) {
@@ -116,8 +133,12 @@ export function TalkButton({
 
       <m.button
         type="button"
-        className={`talk-button ${listening ? 'is-active' : ''}`}
-        aria-label={`Hold to talk in ${language.name}. Release to translate into ${target.name}.`}
+        className={`talk-button ${listening ? 'is-active' : ''} ${panel ? 'is-panel' : ''}`}
+        aria-label={
+          panel
+            ? `Hold to talk in ${language.name}. Release to translate into ${target.name}. ${language.holdHint}`
+            : `Hold to talk in ${language.name}. Release to translate into ${target.name}.`
+        }
         aria-pressed={listening}
         disabled={disabled || processing || demoActive}
         onPointerDown={handlePointerDown}
@@ -133,11 +154,11 @@ export function TalkButton({
       >
         <span className="talk-button-inner">
           {listening ? (
-            <AudioLines size={20} strokeWidth={2.3} />
+            <AudioLines size={panel ? 26 : 20} strokeWidth={2.3} />
           ) : demoActive ? (
-            <Volume2 size={20} strokeWidth={2.3} />
+            <Volume2 size={panel ? 26 : 20} strokeWidth={2.3} />
           ) : (
-            <Mic size={20} strokeWidth={2.3} />
+            <Mic size={panel ? 26 : 20} strokeWidth={2.3} />
           )}
 
           {showInlineWave && (listening || demoActive) ? (
@@ -151,6 +172,18 @@ export function TalkButton({
               <span className="talk-button-release">
                 {listening ? language.releaseHint : 'Playing'}
               </span>
+            </>
+          ) : panel ? (
+            <>
+              <span className="talk-button-copy">
+                <span className="talk-button-title">{panelTitle}</span>
+                <span className="talk-button-sub">{panelSub}</span>
+              </span>
+              {(listening || demoActive) && (
+                <div className="talk-button-wave">
+                  <OrganicWaveform active demo={demoActive} color={waveColor} />
+                </div>
+              )}
             </>
           ) : (
             <span className="talk-button-copy">

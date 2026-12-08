@@ -1,33 +1,86 @@
-# VaniSetu — Round 3 Judge Script (90 Seconds)
+# VaniSetu — Judge Walkthrough
 
-## Pre-Stage Checklist (Assume Venue Wi-Fi Fails)
-- [ ] Primary phone/laptop on **personal mobile hotspot** (never depend on venue Wi-Fi).
-- [ ] **Backup device** loaded with `https://<your-vercel-url>/?demo=1` (preloaded Bhojpuri ↔ Tamil sample).
-- [ ] **90-second phone-shot backup video** with captions open in a ready tab/gallery.
-- [ ] Verify server keys active via `/api/health` (`wispr: true`, `ai: true`, `tts: true`).
-- [ ] Sound volume at 90%+; test **Hear voice guide** before walking up.
+**Live app:** https://vanisetu-theta.vercel.app/?demo=1
+**Code:** https://github.com/yusufjohn-shaik/vanisetu
+**Demo video:** `submission/vanisetu-demo.mp4` (3+ minutes, captioned)
 
 ---
 
-## 90-Second Demo Flow (One Story: Bhojpuri Worker ↔ Tamil Supervisor)
+## Pre-Stage Checklist (assume venue Wi-Fi fails)
+
+- [ ] Laptop/phone on a personal hotspot, not venue Wi-Fi.
+- [ ] Public URL open once, then keep the tab alive. The app is a static SPA and keeps working if the network drops after load.
+- [ ] Local backup: `docker compose up --build` → **http://localhost:3000**.
+- [ ] Volume at 90%+; tap **Replay** once to confirm the device voice is audible.
+- [ ] Optional: check `/api/health`. With no server keys it correctly reports `wispr:false`, `ai:false`, `tts:false`; that is the zero-key demo mode, not an error.
+
+---
+
+## The 90-Second Story (Bhojpuri worker ↔ Tamil supervisor)
 
 ### 1. Hook (15s)
-> "70 million construction workers speak fluently, yet every digital tool assumes English typing. Watch a Bhojpuri worker and a Tamil supervisor settle a loose scaffold and ₹750 daily wage in seconds—zero reading, zero typing."
 
-### 2. Three Live Test Phrases & Expected Outcomes
+> "India's construction crews speak fluently, but every digital tool assumes English reading and typing. VaniSetu is a two-panel walkie-talkie: the worker speaks Bhojpuri, the supervisor hears Tamil, and neither person reads a menu."
 
-| Step | Speaker & Action | Exact Test Input | Expected Outcome |
-| :--- | :--- | :--- | :--- |
-| **Beat 1: Messy Hinglish → Wispr Flow Hero (20s)** | Hold **Worker (भोजपुरी)** button (or trigger **15s Wispr Hero Beat** inside **Demo** if room is noisy) | *"अरे भाई, uhh, matlab aaj ki dihadi, umm, 750 rupaye aur do ghante overtime UPI pe bhejna, theek hai?"* | • Wispr Flow removes fillers (`uhh`, `matlab`, `umm`) using the 21-term Bharat dictionary.<br>• Card highlights **`Wispr Flow cleaned`**, `Site terms` (`dihadi`, `overtime`, `UPI`), **`₹750`**, **`2h OT`**.<br>• Speaks Tamil aloud + tap **Show** for fullscreen Billboard. |
-| **Beat 2: Supervisor 1-Tap Reply + Safety Guard (20s)** | Tap **Reply (தமிழ்)** quick-reply chip OR hold **Local (தமிழ்)** | Tap `இப்போ ஏற்பாடு பண்றேன்` *(or speak: "ரெண்டு மணி நேரம் ஓவர் டைம் சேர்த்து அனுப்புறேன்")* | • Immediately speaks confirmation back in **Bhojpuri (`hi-IN`)**.<br>• Tap **Got it (बुझा गइल)** to mark agreement in the Shift Ledger. |
-| **Beat 3: Safety Guard + Spoken Shift Ledger (20s)** | Open **Settings** (hold gear 1s) → Text trial OR speak unscripted phrase without AI | *"bhai kal kaam par aana hai"* *(when testing Guided Mode)* | • **Never auto-speaks a low-confidence guess.**<br>• Shows **"Did you mean?"** picture confirmation card.<br>• Open **Shift log** → tap **हिसाब सुनीं (Hear summary)** to hear ₹750 + 2h OT read back aloud in **Bhojpuri**, or tap **WhatsApp** receipt. |
+Show the home screen. Point out the **green Tamil panel**, the **orange Bhojpuri panel**, and the single control strip between them.
+
+### 2. Picture guide, one tap (15s)
+
+- Stay on **Walkie**.
+- Tap the **பாதுகாப்பு / सुरक्षा** (Safety) chip (or open **Guides** and tap **Helmet needed**).
+- The local panel speaks the Tamil translation and the Log records the turn.
+- Tap the Tamil card to open the fullscreen **billboard**; tap it again to close.
+
+Expected: Tamil audio, large Tamil script, Roman phonetics, no page reload.
+
+### 3. Six-turn sample conversation (25s)
+
+- Tap the **status pill** (top of the control strip) → **Play sample** → choose the first sample.
+- Six bilingual turns run automatically in about 13 seconds, alternating Tamil and Hindi voices.
+- Switch to **Log** to show every card with **Replay**, **Show**, thumbs feedback and native quick replies.
+- Tap **Replay** on one card; the speaking chip animates, then clears.
+
+Expected: exactly six cards, both languages spoken, no console errors.
+
+### 4. Safety and accountability (20s)
+
+- Open **Settings** from the status pill or the Settings tab.
+- Show **Shift log** → spoken summary + WhatsApp receipt link.
+- Close it; show **180° FLIP** (local panel rotates for table-top use).
+- On **Guides**, hold **SOS 112** for two seconds. Emergency Mode opens with spoken local-language alerts and `tel:108` / `tel:112` links. Close it.
+
+Expected: short SOS taps cancel; only a full 2-second hold opens Emergency Mode.
+
+### 5. Honest close (15s)
+
+> "No keys, no signal, no reading: the app still translates, speaks, logs and calls for help. When a Wispr Flow or LLM key is added server-side, the same UI upgrades to cloud dictation and free-form translation. The web build does not pretend to have the native two-phone relay — that button is visibly disabled."
+
+Stop on the **Guides** screen with the offline banner and the disabled **Pair** button visible.
 
 ---
 
-## Judge Q&A Rapid Counters
-1. **"Why not Google Translate Conversation Mode?"**
-   - *Answer:* Google Translate assumes literacy, typing, and cloud connectivity. VaniSetu gives zero-literacy picture guides with audio previews, a 21-term Wispr construction dictionary, a strict `"Did you mean?"` guard against wrong medical/safety guesses, and a **spoken Shift Safety & Pay Ledger**.
-2. **"What happens if Wispr Flow or internet drops on a basement site?"**
-   - *Answer:* Wispr failure auto-downgrades to Whisper on the same WAV or Device STT, and zero internet switches cleanly to 40 Guided Scenarios with Indian spoken number-word parsing (`सात सौ पचास` → `₹750`).
-3. **"Why is Settings locked behind a 1-second hold?"**
-   - *Answer:* So a non-English-reading worker never accidentally taps into API keys or breaks setup on site.
+## Judge Q&A Counters
+
+1. **"Why not Google Translate conversation mode?"**
+   Google Translate assumes literacy, typing and connectivity. VaniSetu has a native-script two-panel UI, picture guides, a spoken shift ledger, an offline confirmation guard that never auto-speaks a low-confidence guess, and a 21-term Bharat dictionary on the Wispr path.
+
+2. **"What happens when the internet drops?"**
+   The web app is already loaded and keeps running. Without keys it uses the offline phrasebook and device TTS; the status pill says **Offline · guided**. Wispr failures fall back to Whisper or device speech before the offline matcher. There is no offline ASR claim.
+
+3. **"Does the two-phone relay work?"**
+   Not in this web build. It needs the native Android Nearby/Wi-Fi Direct implementation. The button is disabled and labelled **native-only**; the home panel says **2-phone: off**. We chose an honest disabled state over a fake demo.
+
+4. **"How is this verified?"**
+   171 automated Playwright checks: 132 UI, 24 Wispr transport/fallback, 15 proxy/rate-limit. The Docker build runs with no `.env` and no secrets. The same suite passes against the Docker container on port 3000.
+
+5. **"What is not built yet?"**
+   Native two-phone relay, offline ASR, a SQLite/model cache, volume-key PTT, and a live Wispr accuracy benchmark. None of these are claimed in the UI, README, deck or video.
+
+---
+
+## Offline Backup Plan
+
+1. `docker compose up --build` on the laptop (port 3000).
+2. Open `http://localhost:3000/?demo=1`.
+3. If audio is unavailable, the captions, cards, phonetics and Log still demonstrate the full flow.
+4. The recorded `submission/vanisetu-demo.mp4` is the last-resort backup.

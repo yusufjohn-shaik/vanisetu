@@ -13,6 +13,7 @@ interface LanguagePickerProps {
   disabled: boolean
   align?: 'left' | 'right'
   dropDown?: boolean
+  variant?: 'compact' | 'panel'
   layoutScope: string
   onToggleOpen: () => void
   onClose: () => void
@@ -26,6 +27,7 @@ export function LanguagePicker({
   disabled,
   align = 'left',
   dropDown = false,
+  variant = 'compact',
   layoutScope,
   onToggleOpen,
   onClose,
@@ -68,9 +70,21 @@ export function LanguagePicker({
           onToggleOpen()
         }}
       >
-        <span className={`lang-dot is-${side}`} aria-hidden="true" />
-        <span className="lang-trigger-role">{roleLabel}</span>
-        <span className="lang-trigger-native">{current.native}</span>
+        {variant === 'panel' ? (
+          <>
+            <span className="walk-lang-native">{current.native}</span>
+            <span className="walk-lang-sep" aria-hidden="true">
+              ·
+            </span>
+            <span className="walk-lang-code">{current.name.toUpperCase()}</span>
+          </>
+        ) : (
+          <>
+            <span className={`lang-dot is-${side}`} aria-hidden="true" />
+            <span className="lang-trigger-role">{roleLabel}</span>
+            <span className="lang-trigger-native">{current.native}</span>
+          </>
+        )}
         <ChevronDown size={14} strokeWidth={2.2} aria-hidden="true" />
       </button>
 

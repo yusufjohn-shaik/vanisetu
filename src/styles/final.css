@@ -1,0 +1,1190 @@
+/* ------------------------------------------------------------------ */
+/* VaniSetu — matte industrial field UI                               */
+/* Warm bone canvas, signal-colour panels, zero glare, flat surfaces.  */
+/* ------------------------------------------------------------------ */
+
+.app-shell.view-talk,
+.app-shell.view-guides,
+.app-shell.view-log {
+  background: var(--bg);
+}
+
+/* ================================================================== */
+/* 1. Walkie-talkie screen                                            */
+/* ================================================================== */
+
+.walkie-screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: calc(8px + var(--inset-top)) calc(12px + var(--inset-right)) 8px
+    calc(12px + var(--inset-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.walkie-screen::-webkit-scrollbar {
+  display: none;
+}
+
+.walk-panel {
+  flex: 1 1 0;
+  min-height: 252px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transform-origin: 50% 50%;
+  transition: transform 0.52s var(--ease);
+}
+
+.walk-panel.is-local.is-flipped {
+  transform: rotate(180deg);
+}
+
+.walk-panel-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+}
+
+/* Language trigger — solid signal-colour bar ---------------------- */
+
+.walk-panel .lang-chip-wrap {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.walk-panel .lang-trigger {
+  height: 34px;
+  max-width: 100%;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  box-shadow: none;
+}
+
+.walk-panel.is-local .lang-trigger {
+  background: var(--local-fill);
+  color: var(--local-ink);
+}
+
+.walk-panel.is-labour .lang-trigger {
+  background: var(--worker-fill);
+  color: var(--worker-ink);
+}
+
+.walk-panel .lang-trigger:hover:not(:disabled) {
+  background: var(--local-deep);
+}
+
+.walk-panel.is-labour .lang-trigger:hover:not(:disabled) {
+  background: var(--worker-deep);
+}
+
+.walk-panel .lang-trigger .lang-dot,
+.walk-panel .lang-trigger .lang-trigger-role {
+  display: none;
+}
+
+.walk-lang-native {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.walk-lang-sep {
+  opacity: 0.55;
+  font-weight: 600;
+}
+
+.walk-lang-code {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  opacity: 0.86;
+  white-space: nowrap;
+}
+
+.walk-panel .lang-trigger svg {
+  opacity: 0.8;
+}
+
+/* Replay + two-phone pills ---------------------------------------- */
+
+.walk-replay,
+.walk-phone-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.walk-replay {
+  border: 1px solid var(--local);
+  background: transparent;
+  color: var(--local);
+}
+
+.walk-replay:hover {
+  background: var(--local-soft);
+}
+
+.walk-replay.is-speaking {
+  background: var(--local-fill);
+  color: var(--local-ink);
+}
+
+.walk-phone-pill {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: default;
+}
+
+/* Translation card ------------------------------------------------ */
+
+.walk-card {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  box-shadow: none;
+  overflow: hidden;
+  transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease);
+}
+
+.walk-panel.is-local .walk-card {
+  border-color: rgba(14, 90, 74, 0.24);
+}
+
+.walk-panel.is-labour .walk-card {
+  border: 1.5px solid rgba(180, 83, 31, 0.55);
+}
+
+.walk-card:active {
+  background: var(--surface-raised);
+}
+
+.walk-card-text {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: clamp(17px, 4.6vw, 22px);
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.walk-panel.is-labour .walk-card-text {
+  font-size: clamp(16px, 4.3vw, 20px);
+  font-weight: 800;
+}
+
+.walk-card-phon {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--local);
+  letter-spacing: 0.005em;
+}
+
+.walk-panel.is-labour .walk-card-phon {
+  color: var(--worker-deep);
+}
+
+.walk-card-divider {
+  height: 1px;
+  width: 100%;
+  background: var(--line);
+  opacity: 0.7;
+}
+
+.walk-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 16px;
+}
+
+.walk-card-meta {
+  min-width: 0;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.walk-card-meta strong {
+  color: var(--ink-soft);
+  font-weight: 800;
+}
+
+.walk-latency {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* Full-width hold-to-talk button ---------------------------------- */
+
+.walk-panel .talk-button-wrap {
+  flex: 0 0 auto;
+}
+
+.walk-panel .talk-halo {
+  inset: -3px;
+  border-radius: 13px;
+  opacity: 0.35;
+}
+
+.walk-panel .talk-button {
+  min-height: 84px;
+  padding: 0 16px;
+  border-radius: var(--radius-btn);
+  gap: 12px;
+  justify-content: flex-start;
+  box-shadow: none;
+}
+
+.walk-panel.is-local .talk-button {
+  background: var(--local-fill);
+  color: var(--local-ink);
+}
+
+.walk-panel.is-labour .talk-button {
+  background: var(--worker-fill);
+  color: var(--worker-ink);
+}
+
+.walk-panel .talk-button-inner {
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.walk-panel .talk-button-inner > svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  stroke-width: 2.1;
+}
+
+.walk-panel .talk-button-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 2px;
+}
+
+.walk-panel .talk-button-title {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.12;
+  white-space: normal;
+}
+
+.walk-panel.is-local .talk-button-title {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.walk-panel .talk-button-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  opacity: 0.82;
+  white-space: normal;
+}
+
+.walk-panel.is-local .talk-button-sub {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.walk-panel.is-labour .talk-button-sub {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.walk-panel .talk-button-wave {
+  min-width: 0;
+  height: 32px;
+}
+
+.walk-panel .talk-button-release {
+  background: rgba(0, 0, 0, 0.18);
+  color: inherit;
+  font-size: 10px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+
+/* Centre control strip -------------------------------------------- */
+
+.walk-controls {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+}
+
+.walk-status,
+.walk-ctrl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background-color 0.14s var(--ease), transform 0.12s var(--ease);
+}
+
+.walk-status {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 7px;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+
+.walk-status:hover,
+.walk-ctrl:hover {
+  background: var(--surface-raised);
+}
+
+.walk-status:active,
+.walk-ctrl:active,
+.walk-sos:active {
+  transform: scale(0.97);
+}
+
+.walk-status-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.walk-status.is-on .walk-status-dot {
+  background: #1f9d55;
+  box-shadow: 0 0 0 3px rgba(31, 157, 85, 0.14);
+}
+
+.walk-status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.walk-ctrl {
+  flex: 0 0 auto;
+  padding: 0 9px;
+}
+
+.walk-ctrl svg {
+  flex: none;
+  opacity: 0.78;
+}
+
+.walk-sos {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--red);
+  border-radius: 8px;
+  background: var(--red);
+  color: #fff8f6;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  transition: background-color 0.14s var(--ease), transform 0.12s var(--ease);
+}
+
+.walk-sos:hover {
+  background: var(--red-deep);
+}
+
+/* Category quick chips ------------------------------------------- */
+
+.walk-chips {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.walk-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  height: 48px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  transition: background-color 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+
+.walk-chip:hover {
+  background: var(--worker-soft);
+  border-color: var(--worker-border);
+}
+
+.walk-chip svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--worker);
+}
+
+.walk-chip span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+/* Demo ribbon ------------------------------------------------------ */
+
+.walk-demo-strip {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--worker-border);
+  border-radius: 8px;
+  background: var(--worker-soft);
+  color: var(--worker-deep);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+:root[data-theme="dark"] .walk-demo-strip {
+  color: var(--worker);
+}
+
+.walk-demo-strip span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.walk-demo-strip button {
+  flex: none;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+/* ================================================================== */
+/* 2. Picture guides screen                                          */
+/* ================================================================== */
+
+.guides-screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.guides-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: calc(8px + var(--inset-top)) calc(14px + var(--inset-right)) 6px
+    calc(10px + var(--inset-left));
+}
+
+.guides-back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+}
+
+.guides-back:hover {
+  background: var(--surface-raised);
+}
+
+.guides-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.guides-status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.guides-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--worker);
+}
+
+.guides-status.is-online .guides-status-dot {
+  background: #1f9d55;
+}
+
+.guides-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 calc(14px + var(--inset-right)) 14px calc(14px + var(--inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scrollbar-width: thin;
+}
+
+.guides-offline-banner {
+  flex: none;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.guides-offline-banner strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.guides-offline-banner strong::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--worker);
+}
+
+.guides-offline-banner.is-online strong::before {
+  background: #1f9d55;
+}
+
+.guides-offline-banner p {
+  margin: 4px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.guides-offline-banner p strong {
+  display: inline;
+  font-size: inherit;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-soft);
+}
+
+.guide-tile-grid {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.guide-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  min-height: 138px;
+  padding: 15px 11px 10px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  overflow: hidden;
+  transition: border-color 0.14s var(--ease), background-color 0.14s var(--ease), transform 0.12s var(--ease);
+}
+
+.guide-tile::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--tile-accent, var(--worker));
+}
+
+.guide-tile:hover {
+  background: var(--surface-raised);
+}
+
+.guide-tile:active {
+  transform: scale(0.98);
+}
+
+.guide-tile-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: 2px 0 1px;
+  color: var(--tile-accent, var(--worker));
+}
+
+.guide-tile-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.guide-tile-sub {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--local);
+  overflow-wrap: anywhere;
+}
+
+.guide-tile-cta {
+  margin-top: auto;
+  padding-top: 5px;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.guides-all-btn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 42px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.guides-all-btn:hover {
+  background: var(--surface);
+}
+
+.guides-relay-card,
+.guides-sos-card {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 11px;
+  background: var(--surface);
+}
+
+.guides-relay-card {
+  border: 1px solid var(--line);
+}
+
+.guides-relay-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.guides-relay-copy strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.guides-relay-copy span {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.guides-relay-btn {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--local);
+  border-radius: 8px;
+  background: var(--local);
+  color: var(--local-ink);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.guides-relay-btn:disabled {
+  border-color: var(--line);
+  background: var(--surface-sunk);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.guides-sos-card {
+  border: 1.5px solid var(--red);
+  background: rgba(179, 38, 30, 0.035);
+  overflow: hidden;
+}
+
+.guides-sos-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--red);
+  color: #fff8f6;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  user-select: none;
+}
+
+.guides-sos-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.guides-sos-copy strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--red);
+}
+
+.guides-sos-copy span {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.guides-sos-card.is-holding .guides-sos-badge {
+  animation: sos-pulse 0.5s ease-in-out infinite alternate;
+}
+
+.guides-sos-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--red);
+  transition: width 0.1s linear;
+}
+
+@keyframes sos-pulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.04);
+  }
+}
+
+/* ================================================================== */
+/* 3. Conversation log                                                */
+/* ================================================================== */
+
+.log-screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: calc(10px + var(--inset-top)) calc(14px + var(--inset-right)) 6px
+    calc(14px + var(--inset-left));
+}
+
+.log-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding-bottom: 6px;
+}
+
+.log-head h2 {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.log-head span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ================================================================== */
+/* 4. Primary tab bar                                                 */
+/* ================================================================== */
+
+.tab-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 4px;
+  padding: 6px calc(8px + var(--inset-right)) calc(6px + var(--inset-bottom))
+    calc(8px + var(--inset-left));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.tab-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.tab-btn svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.tab-btn:hover {
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+.tab-btn.is-active {
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 800;
+}
+
+:root[data-theme="dark"] .tab-btn.is-active {
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+/* ================================================================== */
+/* 5. Settings tools                                                  */
+/* ================================================================== */
+
+.settings-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.settings-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.settings-tool-btn:hover {
+  background: var(--surface-raised);
+}
+
+/* ================================================================== */
+/* 6. Compact-phone adjustments                                       */
+/* ================================================================== */
+
+@media (max-height: 720px) {
+  .walkie-screen {
+    gap: 6px;
+    padding-top: calc(6px + var(--inset-top));
+    padding-bottom: 6px;
+  }
+
+  .walk-panel {
+    min-height: 236px;
+    gap: 6px;
+  }
+
+  .walk-panel-head {
+    min-height: 30px;
+  }
+
+  .walk-panel .lang-trigger,
+  .walk-replay,
+  .walk-phone-pill {
+    height: 30px;
+  }
+
+  .walk-panel .talk-button {
+    min-height: 64px;
+  }
+
+  .walk-panel .talk-button-title {
+    font-size: 16px;
+  }
+
+  .walk-panel.is-local .talk-button-title {
+    font-size: 17px;
+  }
+
+  .walk-panel .talk-button-sub {
+    font-size: 9px;
+  }
+
+  .walk-card {
+    gap: 5px;
+    padding: 10px 12px 8px;
+  }
+
+  .walk-card-text {
+    -webkit-line-clamp: 2;
+    font-size: 16px;
+  }
+
+  .walk-panel.is-labour .walk-card-text {
+    font-size: 15px;
+  }
+
+  .walk-card-phon {
+    overflow: hidden;
+    font-size: 11px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .walk-card-divider {
+    display: none;
+  }
+
+  .walk-card-foot {
+    min-height: 13px;
+  }
+
+  .walk-card-meta {
+    font-size: 8px;
+  }
+
+  .walk-chips {
+    gap: 4px;
+  }
+
+  .walk-chip {
+    height: 36px;
+  }
+
+  .walk-chip svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .walk-chip span {
+    font-size: 9px;
+  }
+
+  .walk-controls {
+    min-height: 34px;
+  }
+
+  .walk-status,
+  .walk-ctrl,
+  .walk-sos {
+    height: 32px;
+  }
+
+  .walk-status {
+    font-size: 9px;
+  }
+
+  .walk-ctrl,
+  .walk-sos {
+    padding: 0 8px;
+    font-size: 9px;
+  }
+}
+
+@media (max-width: 360px) {
+  .walk-status {
+    font-size: 8.5px;
+    padding: 0 6px;
+  }
+
+  .walk-ctrl,
+  .walk-sos {
+    font-size: 9px;
+    padding: 0 7px;
+  }
+
+  .walk-ctrl svg,
+  .walk-sos svg {
+    display: none;
+  }
+
+  .walk-chip span {
+    font-size: 9px;
+  }
+}
+
+
+/* Keep the log status bar actions on one line inside the 390px column. */
+.view-log .chat-log-btn {
+  display: none;
+}
