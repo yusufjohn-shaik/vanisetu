@@ -1,6 +1,7 @@
 # VaniSetu — Judge Walkthrough
 
 **Live app:** https://vanisetu-theta.vercel.app/?demo=1
+**Android APK:** `submission/vanisetu-1.0.apk` (4.4 MB, signed, Android 7.0+)
 **Code:** https://github.com/yusufjohn-shaik/vanisetu
 **Demo video:** `submission/vanisetu-demo.mp4` (3+ minutes, captioned)
 
@@ -12,6 +13,7 @@
 - [ ] Public URL open once, then keep the tab alive. The app is a static SPA and keeps working if the network drops after load.
 - [ ] Local backup: `docker compose up --build` → **http://localhost:3000**.
 - [ ] Volume at 90%+; tap **Replay** once to confirm the device voice is audible.
+- [ ] Android fallback: `adb install -r submission/vanisetu-1.0.apk` (signed, Android 7.0+) and open **VaniSetu**.
 - [ ] Optional: check `/api/health`. With no server keys it correctly reports `wispr:false`, `ai:false`, `tts:false`; that is the zero-key demo mode, not an error.
 
 ---

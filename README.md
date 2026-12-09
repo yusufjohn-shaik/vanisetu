@@ -8,7 +8,7 @@ Hold one button and speak in **Bhojpuri, Hindi, Odia, or Bengali** — the other
 
 **No reading. No typing. Works offline out of the box.**
 
-**[▶ Live app](https://vanisetu-theta.vercel.app/?demo=1)** · **[Code](https://github.com/yusufjohn-shaik/vanisetu)** · **[3-minute demo](submission/vanisetu-demo.mp4)** · **[Pitch deck PDF](submission/vanisetu-pitch-deck.pdf)**
+**[▶ Live app](https://vanisetu-theta.vercel.app/?demo=1)** · **[📱 Android APK](submission/vanisetu-1.0.apk)** · **[Code](https://github.com/yusufjohn-shaik/vanisetu)** · **[3-minute demo](submission/vanisetu-demo.mp4)** · **[Pitch deck PDF](submission/vanisetu-pitch-deck.pdf)**
 
 <p align="center">
   <img src="submission/screenshots/walkie.png" width="252" alt="VaniSetu walkie-talkie home screen" />
@@ -268,11 +268,17 @@ npm run android:apk    # Syncs and runs ./gradlew assembleDebug
 
 Debug APK output: `android/app/build/outputs/apk/debug/app-debug.apk`
 
-Install over USB:
+**Prebuilt signed APK:** [submission/vanisetu-1.0.apk](submission/vanisetu-1.0.apk) — 4.4 MB, release-signed, Android 7.0+ (`minSdk 24`), `targetSdk 36`. Built from the final web bundle and launched on an Android 15 emulator; see [walkie](submission/screenshots/apk-walkie.png), [guides](submission/screenshots/apk-guides.png) and [settings](submission/screenshots/apk-settings.png).
+
+Install over USB (or copy the APK to the phone and open it):
 
 ```bash
-adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb install -r submission/vanisetu-1.0.apk
 ```
+
+The APK is signed with a local release key for sideloading, not a Play Store publishing key. Without server keys it runs the same zero-key mode as the web build: offline guides, device TTS and guided translation.
+
+Latest emulator verification: **9 Dec 2026**, Android 15 (API 35), app process alive, Walkie / Guides / Settings rendered with no fatal logcat errors.
 
 Native integrations configured in [capacitor.config.ts](capacitor.config.ts) & [AndroidManifest.xml](android/app/src/main/AndroidManifest.xml):
 - `@capacitor-community/speech-recognition` (with Hindi fallback)
@@ -386,7 +392,9 @@ vanisetu/
 │   ├── judge-script.md          Judge walkthrough + offline backup plan
 │   ├── make-deck.mjs            Playwright 16:9 PDF generator
 │   ├── record-demo.mjs          Captioned 3-minute Playwright demo recorder
+│   ├── vanisetu-1.0.apk         Signed release APK (Android 7.0+)
 │   ├── vanisetu-demo.mp4        Recorded walkthrough of the final UI
+│   ├── screenshots/             Final web + Android emulator captures
 │   └── vanisetu-pitch-deck.pdf  Generated 16:9 PDF pitch deck
 └── android/                     Synced Capacitor 8 Android Gradle project (ai.vanisetu.app)
 ```
