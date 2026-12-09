@@ -8,7 +8,7 @@ Hold one button and speak in **Bhojpuri, Hindi, Odia, Bengali, or Telugu** — t
 
 **No reading. No typing. Works offline out of the box.**
 
-**[▶ Live app](https://vanisetu-theta.vercel.app/?demo=1)** · **[📱 Android APK](https://vanisetu-theta.vercel.app/vanisetu-1.0.apk)** · **[Code](https://github.com/yusufjohn-shaik/vanisetu)** · **[3-minute demo](submission/vanisetu-demo.mp4)** · **[Pitch deck PDF](submission/vanisetu-pitch-deck.pdf)**
+**[▶ Live app](https://vanisetu-theta.vercel.app/?demo=1)** · **[Mirror](https://vanisetu-app.vercel.app/?demo=1)** · **[📱 Android APK](https://vanisetu-theta.vercel.app/vanisetu-1.0.apk)** · **[Code](https://github.com/yusufjohn-shaik/vanisetu)** · **[3-minute demo](submission/vanisetu-demo.mp4)** · **[Pitch deck PDF](submission/vanisetu-pitch-deck.pdf)**
 
 <p align="center">
   <img src="submission/screenshots/walkie.png" width="252" alt="VaniSetu walkie-talkie home screen" />

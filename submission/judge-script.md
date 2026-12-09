@@ -1,6 +1,7 @@
 # VaniSetu — Judge Walkthrough
 
 **Live app:** https://vanisetu-theta.vercel.app/?demo=1
+**Mirror:** https://vanisetu-app.vercel.app/?demo=1
 **Android APK:** `submission/vanisetu-1.0.apk` (4.4 MB, signed, Android 7.0+)
 **Code:** https://github.com/yusufjohn-shaik/vanisetu
 **Demo video:** `submission/vanisetu-demo.mp4` (3 minutes, captioned)
