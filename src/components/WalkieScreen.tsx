@@ -39,19 +39,19 @@ interface WalkieScreenProps {
 const CATEGORY_CHIPS: Array<{ scenarioId: string; labels: Record<LangCode, string> }> = [
   {
     scenarioId: 'helmet-needed',
-    labels: { bho: 'सुरक्षा', hin: 'सुरक्षा', ori: 'ସୁରକ୍ଷା', ben: 'সুরক্ষা', tam: 'பாதுகாப்பு', kan: 'ಸುರಕ್ಷತೆ', mal: 'സുരക്ഷ', mar: 'सुरक्षा', guj: 'સલામતી' },
+    labels: { bho: 'सुरक्षा', hin: 'सुरक्षा', ori: 'ସୁରକ୍ଷା', ben: 'সুরক্ষা', tam: 'பாதுகாப்பு', kan: 'ಸುರಕ್ಷತೆ', mal: 'സുരക്ഷ', mar: 'सुरक्षा', guj: 'સલામતી', tel: 'సురక్ష', eng: 'Safety' },
   },
   {
     scenarioId: 'fever',
-    labels: { bho: 'सेहत', hin: 'स्वास्थ्य', ori: 'ସ୍ୱାସ୍ଥ୍ୟ', ben: 'স্বাস্থ্য', tam: 'உடல்நலம்', kan: 'ಆರೋಗ್ಯ', mal: 'ആരോഗ്യം', mar: 'आरोग्य', guj: 'આરોગ્ય' },
+    labels: { bho: 'सेहत', hin: 'स्वास्थ्य', ori: 'ସ୍ୱାସ୍ଥ୍ୟ', ben: 'স্বাস্থ্য', tam: 'உடல்நலம்', kan: 'ಆರೋಗ್ಯ', mal: 'ആരോഗ്യം', mar: 'आरोग्य', guj: 'આરોગ્ય', tel: 'ఆరోగ్యం', eng: 'Health' },
   },
   {
     scenarioId: 'daily-wage-confirm',
-    labels: { bho: 'मजदूरी', hin: 'मजदूरी', ori: 'ମଜୁରୀ', ben: 'মজুরি', tam: 'கூலி', kan: 'ಕೂಲಿ', mal: 'കൂലി', mar: 'मजुरी', guj: 'મજૂરી' },
+    labels: { bho: 'मजदूरी', hin: 'मजदूरी', ori: 'ମଜୁରୀ', ben: 'মজুরি', tam: 'கூலி', kan: 'ಕೂಲಿ', mal: 'കൂലി', mar: 'मजुरी', guj: 'મજૂરી', tel: 'కూలి', eng: 'Wages' },
   },
   {
     scenarioId: 'ration-card',
-    labels: { bho: 'राशन', hin: 'राशन', ori: 'ରେସନ', ben: 'রেশন', tam: 'ரேஷன்', kan: 'ರೇಷನ್', mal: 'റേഷൻ', mar: 'रेशन', guj: 'રાશન' },
+    labels: { bho: 'राशन', hin: 'राशन', ori: 'ରେସନ', ben: 'রেশন', tam: 'ரேஷன்', kan: 'ರೇಷನ್', mal: 'റേഷൻ', mar: 'रेशन', guj: 'રાશન', tel: 'రేషన్', eng: 'Ration' },
   },
 ]
 

@@ -233,6 +233,18 @@ const SPOKEN_SUMMARY_TEMPLATES: Record<LangCode, (s: ShiftLedgerSummary) => stri
     `આજનો શિફ્ટ હિસાબ: કુલ ${s.totalTurns} વાતચીત, ${s.confirmedCount} પાકી થઈ. ${
       s.confirmedAmountInr || s.latestPayInr ? `રકમ ${s.confirmedAmountInr || s.latestPayInr} રૂપિયા. ` : ''
     }${s.safetyCount ? `સુરક્ષા નોંધ ${s.safetyCount}.` : ''}`,
+  tel: (s) =>
+    `ఈ రోజు షిఫ్ట్ లెక్క: మొత్తం ${s.totalTurns} సంభాషణలు, ${s.confirmedCount} ఖాయమయ్యాయి. ${
+      s.confirmedAmountInr || s.latestPayInr ? `డబ్బు ${s.confirmedAmountInr || s.latestPayInr} రూపాయలు. ` : ''
+    }${s.overtimeHours ? `ఓవర్‌టైమ్ ${s.overtimeHours} గంటలు. ` : ''}${
+      s.safetyCount ? `భద్రతకు సంబంధించిన ${s.safetyCount} విషయాలు నమోదయ్యాయి.` : ''
+    }`,
+  eng: (s) =>
+    `Today's shift record: ${s.totalTurns} turns, ${s.confirmedCount} confirmed. ${
+      s.confirmedAmountInr || s.latestPayInr ? `Amount ${s.confirmedAmountInr || s.latestPayInr} rupees. ` : ''
+    }${s.overtimeHours ? `Overtime ${s.overtimeHours} hours. ` : ''}${
+      s.safetyCount ? `${s.safetyCount} safety issues logged.` : ''
+    }`,
 }
 
 export function buildNativeSpokenSummary(messages: ChatMessage[], lang: LangCode): string {

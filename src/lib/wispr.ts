@@ -24,6 +24,8 @@ export const WISPR_LANGUAGE: Record<LangCode, string> = {
   mal: 'ml',
   mar: 'mr',
   guj: 'gu',
+  tel: 'te',
+  eng: 'en',
 }
 
 /** Site words and Bharat code-mixed terms sent as context on every request. */

@@ -38,4 +38,12 @@ export const NO_MATCH: Record<LangCode, { text: string; phon: string }> = {
     text: 'મને સરખું સમજાયું નહીં. ફરી બોલો, અથવા નીચે ચિત્ર દબાવો.',
     phon: 'Mane sarkhu samjayu nahi. Fari bolo, athava niche chitra dabavo.',
   },
+  tel: {
+    text: 'నాకు సరిగ్గా అర్థం కాలేదు. మళ్లీ చెప్పండి, లేదా కింద చిత్రాన్ని నొక్కండి.',
+    phon: 'Naaku sarigga artham kaaledu. Mallee cheppandi, leda kinda chitraanni nokkandi.',
+  },
+  eng: {
+    text: 'I could not understand clearly. Please say it again, or tap a picture below.',
+    phon: 'I could not understand clearly. Please say it again, or tap a picture below.',
+  },
 }

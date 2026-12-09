@@ -1,6 +1,6 @@
-import type { Scenario } from './scenarioTypes'
+import type { BaseScenario } from './scenarioTypes'
 
-export const HEALTH_SCENARIOS: Scenario[] = [
+export const HEALTH_SCENARIOS: BaseScenario[] = [
   {
     id: 'fever',
     category: 'health',

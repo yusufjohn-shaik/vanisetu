@@ -8,6 +8,8 @@ export type LangCode =
   | 'mal'
   | 'mar'
   | 'guj'
+  | 'tel'
+  | 'eng'
 
 export type Side = 'labour' | 'local'
 
@@ -151,11 +153,38 @@ export const LANGUAGES: Record<LangCode, Language> = {
     releaseHint: 'છોડો',
     welcomePrompt: 'લીલું બટન દબાવીને તમારી વાત બોલો અને છોડી દો. સામેની વ્યક્તિને તેમની ભાષામાં સંભળાશે.',
   },
+  tel: {
+    code: 'tel',
+    name: 'Telugu',
+    native: 'తెలుగు',
+    scriptChar: 'తె',
+    locale: 'te-IN',
+    recognitionLocale: 'te-IN',
+    side: 'labour',
+    tag: 'TEL',
+    holdHint: 'నొక్కి పట్టి మాట్లాడండి',
+    releaseHint: 'వదలండి',
+    welcomePrompt: 'పసుపు బటన్ నొక్కి పట్టి మీ మాట చెప్పండి, తర్వాత వదలండి. ఎదురుగా ఉన్న వ్యక్తికి వాళ్ల భాషలో మీ మాట వినిపిస్తుంది.',
+  },
+  eng: {
+    code: 'eng',
+    name: 'English',
+    native: 'English',
+    scriptChar: 'En',
+    locale: 'en-IN',
+    recognitionLocale: 'en-IN',
+    side: 'local',
+    tag: 'ENG',
+    holdHint: 'Hold and speak',
+    releaseHint: 'Release',
+    welcomePrompt: 'Hold the green button and speak, then release. The other person hears it in their own language.',
+  },
 }
 
-export const LABOUR_LANGS: LangCode[] = ['bho', 'hin', 'ori', 'ben']
-export const LOCAL_LANGS: LangCode[] = ['tam', 'kan', 'mal', 'mar', 'guj']
-export const ALL_LANGS: LangCode[] = [...LABOUR_LANGS, ...LOCAL_LANGS]
+/** Telugu and Hindi are selectable on both sides; their `side` is the primary worker side. */
+export const LABOUR_LANGS: LangCode[] = ['bho', 'hin', 'ori', 'ben', 'tel']
+export const LOCAL_LANGS: LangCode[] = ['tam', 'kan', 'mal', 'mar', 'guj', 'tel', 'eng', 'hin']
+export const ALL_LANGS: LangCode[] = Array.from(new Set([...LABOUR_LANGS, ...LOCAL_LANGS]))
 
 export const isLabourLang = (code: LangCode) => LANGUAGES[code].side === 'labour'
 export const otherSide = (side: Side): Side => (side === 'labour' ? 'local' : 'labour')
@@ -171,6 +200,8 @@ export const EMERGENCY_PHRASES: Record<LangCode, string> = {
   mal: 'അടിയന്തരം! ഒരു തൊഴിലാളിക്ക് ഉടൻ വൈദ്യസഹായമോ സുരക്ഷാ സഹായമോ വേണം!',
   mar: 'आपत्काल! एका कामगाराला तातडीने वैद्यकीय किंवा सुरक्षा मदत हवी आहे!',
   guj: 'ઇમરજન્સી! એક મજૂરને તાત્કાલિક તબીબી કે સુરક્ષા મદદની જરૂર છે!',
+  tel: 'అత్యవసరం! ఒక కూలీకి వెంటనే వైద్యం లేదా భద్రతా సహాయం కావాలి!',
+  eng: 'Emergency! A worker needs medical or safety help right now.',
 }
 
 export const EMERGENCY_PHONETIC: Record<LangCode, string> = {
@@ -183,6 +214,8 @@ export const EMERGENCY_PHONETIC: Record<LangCode, string> = {
   mal: 'Adiyantharam! Oru thozhilaalikku udan vaidyasahaayamo suraksha sahaayamo venam!',
   mar: 'Aapatkaal! Eka kamgarala tatadine vaidyakiya kinva suraksha madat havi aahe!',
   guj: 'Emergency! Ek majoorne tatkalik tabibi ke suraksha madadni jarur chhe!',
+  tel: 'Atyavasaram! Oka kooliki ventane vaidyam leda bhadrata sahaayam kaavali!',
+  eng: 'Emergency! A worker needs medical or safety help right now.',
 }
 
 export const VOICE_TEST_PHRASES: Record<LangCode, string> = {
@@ -195,6 +228,8 @@ export const VOICE_TEST_PHRASES: Record<LangCode, string> = {
   mal: 'നമസ്കാരം, ഈ ശബ്ദം വ്യക്തമായി കേൾക്കുന്നുണ്ടോ? എനിക്ക് സേഫ്റ്റി ഹെൽമെറ്റ് വേണം.',
   mar: 'नमस्कार, हा आवाज नीट ऐकू येतो का? मला सेफ्टी हेल्मेट हवा आहे.',
   guj: 'નમસ્તે, આ અવાજ સ્પષ્ટ સંભળાય છે? મને સેફ્ટી હેલ્મેટ જોઈએ.',
+  tel: 'నమస్కారం, ఈ శబ్దం స్పష్టంగా వినిపిస్తుందా? నాకు సేఫ్టీ హెల్మెట్ కావాలి.',
+  eng: 'Hello, can you hear this voice clearly? I need a safety helmet.',
 }
 
 export const LANG_NAMES: Record<LangCode, string> = Object.fromEntries(

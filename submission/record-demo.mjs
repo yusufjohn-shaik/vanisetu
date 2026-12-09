@@ -159,7 +159,7 @@ try {
       'No reading, no typing, no account, no required API key.',
       'One codebase: web, Docker and Capacitor Android.',
     ],
-    proof: [{ label: '9 Indian languages' }, { label: '31 picture guides' }, { label: '171 checks passing', hot: true }],
+    proof: [{ label: '11 languages' }, { label: '31 picture guides' }, { label: '174 checks passing', hot: true }],
   })
   await say(
     'VaniSetu is a two-panel walkie-talkie for India’s workers. The worker speaks Bhojpuri. The supervisor hears Tamil. No reading, no typing, no account.',
@@ -191,13 +191,13 @@ try {
   await setPanel({
     chapter: '02 · LANGUAGE',
     title: 'Each side chooses its own language.',
-    body: 'Four worker languages and five local languages, every control written in the script the speaker actually reads.',
+    body: 'Five worker languages and eight local languages, every control written in the script the speaker actually reads.',
     points: [
-      'Worker: Bhojpuri, Hindi, Odia or Bengali.',
-      'Local: Tamil, Kannada, Malayalam, Marathi or Gujarati.',
+      'Worker: Bhojpuri, Hindi, Odia, Bengali or Telugu.',
+      'Local: Tamil, Kannada, Malayalam, Marathi, Gujarati, Telugu, Hindi or English.',
       'Device voice needs no network after the app has loaded.',
     ],
-    proof: [{ label: '4 worker' }, { label: '5 local' }, { label: '12 script combinations' }],
+    proof: [{ label: '5 worker' }, { label: '8 local' }, { label: '11 scripts' }],
   })
   await app.locator('.walk-panel.is-local .lang-trigger').click()
   await app.locator('.lang-popover[aria-label="Local language"]').waitFor({ state: 'visible' })
@@ -297,7 +297,7 @@ try {
     points: [
       'Short taps cancel; only a full two-second hold opens the screen.',
       'The call links are tel:108 and tel:112 — never auto-dialled.',
-      'The alert is spoken in five local languages.',
+      'The alert is spoken in eight local languages.',
     ],
     proof: [{ label: '2s hold' }, { label: 'tel:108 / 112' }, { label: 'Spoken alert' }],
   })
@@ -420,10 +420,10 @@ try {
   /* 11 — proof ------------------------------------------------------- */
   await setPanel({
     chapter: '10 · WHAT IS VERIFIED',
-    title: '171 checks. One honest build.',
+    title: '174 checks. One honest build.',
     body: 'The same suite passes against the Vite preview and the Docker container. No keys, no console errors, no invented features.',
     points: [
-      '132 UI checks, 24 Wispr transport and fallback checks, 15 proxy checks.',
+      '135 UI checks, 24 Wispr transport and fallback checks, 15 proxy checks.',
       '390×844, 360×640 and 1280×900 with zero horizontal overflow.',
       'Docker compose serves port 3000 with no .env and no secrets.',
     ],
@@ -432,8 +432,8 @@ try {
   await app.getByRole('button', { name: 'Walkie-Talkie', exact: true }).click()
   await wait(1500)
   await say(
-    '171 automated checks pass against this build, including the Docker container. No keys, no secrets, no console errors.',
-    'One hundred seventy-one automated checks pass against this build, including the Docker container. No keys, no secrets, no console errors.',
+    '174 automated checks pass against this build, including the Docker container. No keys, no secrets, no console errors.',
+    'One hundred seventy-four automated checks pass against this build, including the Docker container. No keys, no secrets, no console errors.',
     9500,
     96,
   )
@@ -448,7 +448,7 @@ try {
       'Code: github.com/yusufjohn-shaik/vanisetu',
       'Run locally: docker compose up --build → localhost:3000',
     ],
-    proof: [{ label: 'Live on Vercel' }, { label: 'Docker ready' }, { label: '171 checks', hot: true }],
+    proof: [{ label: 'Live on Vercel' }, { label: 'Docker ready' }, { label: '174 checks', hot: true }],
   })
   await say(
     'Try it at vanisetu-theta.vercel.app. The code, Docker setup and deck are public. Thank you.',

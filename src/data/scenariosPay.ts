@@ -1,6 +1,6 @@
-import type { Scenario } from './scenarioTypes'
+import type { BaseScenario } from './scenarioTypes'
 
-export const PAY_SCENARIOS: Scenario[] = [
+export const PAY_SCENARIOS: BaseScenario[] = [
   {
     id: 'daily-wage-confirm',
     category: 'pay',

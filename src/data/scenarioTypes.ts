@@ -1,5 +1,8 @@
 import type { LangCode } from './languages'
 
+/** Languages with phrases authored inline in the scenario tables. */
+export type BaseLangCode = Exclude<LangCode, 'tel' | 'eng'>
+
 export type GuideCategory = 'work' | 'health' | 'pay'
 
 export type GuideIcon =
@@ -51,6 +54,11 @@ export interface Scenario {
   phrases: Record<LangCode, Phrase>
   /** Reply lines used in conversations, not shown as worker quick guides. */
   sampleOnly?: boolean
+}
+
+/** A scenario authored before Telugu and English were added. */
+export type BaseScenario = Omit<Scenario, 'phrases'> & {
+  phrases: Record<BaseLangCode, Phrase>
 }
 
 export const CATEGORY_META: Record<

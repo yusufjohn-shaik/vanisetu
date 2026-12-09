@@ -17,6 +17,8 @@ const NATIVE_SHORT_LABELS: Record<string, Record<LangCode, string>> = {
     mal: 'ഇപ്പോൾ ഏർപ്പാട് ചെയ്യാം',
     mar: 'आत्ताच सोय करतो',
     guj: 'હમણાં જ વ્યવસ્થા કરું છું',
+    tel: 'ఇప్పుడే ఏర్పాటు చేస్తాను',
+    eng: 'Will arrange now',
   },
   'reply-wait-five': {
     bho: '5 मिनट रुकीं',
@@ -28,6 +30,8 @@ const NATIVE_SHORT_LABELS: Record<string, Record<LangCode, string>> = {
     mal: '5 മിനിറ്റ് നിൽക്കൂ',
     mar: '5 मिनिटं थांबा',
     guj: '5 મિનિટ રોકાઓ',
+    tel: '5 నిమిషాలు ఆగండి',
+    eng: 'Wait 5 mins',
   },
   'scaffold-fixed': {
     bho: 'नया पटरा लगवावत बानी',
@@ -39,6 +43,8 @@ const NATIVE_SHORT_LABELS: Record<string, Record<LangCode, string>> = {
     mal: 'പുതിയ പലക ഇടാം',
     mar: 'नवीन फळा लावतो',
     guj: 'નવું પાટિયું લગાવું છું',
+    tel: 'కొత్త ప్లాంక్ పెడుతున్నాను',
+    eng: 'Fixing plank now',
   },
   'reply-show-where': {
     bho: 'चल के देखाईं',
@@ -50,6 +56,8 @@ const NATIVE_SHORT_LABELS: Record<string, Record<LangCode, string>> = {
     mal: 'വരൂ കാണിക്കൂ',
     mar: 'चला दाखवा',
     guj: 'ચાલો બતાવો',
+    tel: 'వచ్చి చూపించండి',
+    eng: 'Show me where',
   },
   'reply-go-office': {
     bho: 'ऑफिस आ जाईं',
@@ -61,6 +69,8 @@ const NATIVE_SHORT_LABELS: Record<string, Record<LangCode, string>> = {
     mal: 'ഓഫീസിലേക്ക് വരൂ',
     mar: 'ऑफिसमध्ये या',
     guj: 'ઓફિસમાં આવો',
+    tel: 'ఆఫీసుకు రండి',
+    eng: 'Come to office',
   },
   'pay-confirmed': {
     bho: 'दिहाड़ी पक्का बा',
@@ -72,6 +82,8 @@ const NATIVE_SHORT_LABELS: Record<string, Record<LangCode, string>> = {
     mal: 'കൂലി ഉറപ്പാണ്',
     mar: 'मजुरी पक्की आहे',
     guj: 'મજૂરી પાકી છે',
+    tel: 'కూలి ఖాయం',
+    eng: 'Wage confirmed',
   },
   'pay-will-transfer': {
     bho: 'आज साँझ भेज देब',
@@ -83,6 +95,8 @@ const NATIVE_SHORT_LABELS: Record<string, Record<LangCode, string>> = {
     mal: 'ഇന്ന് വൈകിട്ട് അയക്കാം',
     mar: 'आज संध्याकाळी पाठवतो',
     guj: 'આજે સાંજે મોકલી દઉં',
+    tel: 'ఈ సాయంత్రం పంపిస్తాను',
+    eng: 'Sending this evening',
   },
   'dosage-advice': {
     bho: 'सुबह-रात खाना बाद',
@@ -94,6 +108,8 @@ const NATIVE_SHORT_LABELS: Record<string, Record<LangCode, string>> = {
     mal: 'രാവിലെ-രാത്രി ഭക്ഷണശേഷം',
     mar: 'सकाळी-रात्री जेवणानंतर',
     guj: 'સવાર-રાત જમ્યા પછી',
+    tel: 'తిన్న తర్వాత ఉదయం, రాత్రి',
+    eng: 'Morning & night after food',
   },
   'dosage-empty-stomach': {
     bho: 'खाली पेट ना खाईं',
@@ -105,6 +121,8 @@ const NATIVE_SHORT_LABELS: Record<string, Record<LangCode, string>> = {
     mal: 'വെറും വയറ്റിൽ അരുത്',
     mar: 'उपाशीपोटी नको',
     guj: 'ખાલી પેટે નહીં',
+    tel: 'ఖాళీ కడుపుతో వద్దు',
+    eng: 'Not on empty stomach',
   },
   thanks: {
     bho: 'ठीक बा, धन्यवाद',
@@ -116,6 +134,8 @@ const NATIVE_SHORT_LABELS: Record<string, Record<LangCode, string>> = {
     mal: 'ശരി, നന്ദി',
     mar: 'ठीक आहे, धन्यवाद',
     guj: 'ઠીક છે, આભાર',
+    tel: 'ఖాళీ కడుపుతో వద్దు',
+    eng: 'Not on empty stomach',
   },
 }
 

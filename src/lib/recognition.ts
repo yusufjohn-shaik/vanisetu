@@ -393,6 +393,8 @@ const WHISPER_LANGUAGE: Record<LangCode, string> = {
   mal: 'ml',
   mar: 'mr',
   guj: 'gu',
+  tel: 'te',
+  eng: 'en',
 }
 
 export async function transcribeWithWhisper(

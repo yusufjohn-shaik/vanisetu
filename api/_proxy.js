@@ -33,6 +33,8 @@ const LANG_NAMES = {
   mal: 'Malayalam',
   mar: 'Marathi',
   guj: 'Gujarati',
+  tel: 'Telugu',
+  eng: 'English',
 }
 
 const SARVAM_LANG_MAP = {
@@ -45,6 +47,8 @@ const SARVAM_LANG_MAP = {
   mal: 'ml-IN',
   mar: 'mr-IN',
   guj: 'gu-IN',
+  tel: 'te-IN',
+  eng: 'en-IN',
 }
 
 const WHISPER_LANG_MAP = {
@@ -57,6 +61,8 @@ const WHISPER_LANG_MAP = {
   mal: 'ml',
   mar: 'mr',
   guj: 'gu',
+  tel: 'te',
+  eng: 'en',
 }
 
 export function getServerConfig() {

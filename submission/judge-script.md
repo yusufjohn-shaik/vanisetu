@@ -3,7 +3,7 @@
 **Live app:** https://vanisetu-theta.vercel.app/?demo=1
 **Android APK:** `submission/vanisetu-1.0.apk` (4.4 MB, signed, Android 7.0+)
 **Code:** https://github.com/yusufjohn-shaik/vanisetu
-**Demo video:** `submission/vanisetu-demo.mp4` (3+ minutes, captioned)
+**Demo video:** `submission/vanisetu-demo.mp4` (3 minutes, captioned)
 
 ---
 
@@ -73,9 +73,12 @@ Stop on the **Guides** screen with the offline banner and the disabled **Pair** 
    Not in this web build. It needs the native Android Nearby/Wi-Fi Direct implementation. The button is disabled and labelled **native-only**; the home panel says **2-phone: off**. We chose an honest disabled state over a fake demo.
 
 4. **"How is this verified?"**
-   171 automated Playwright checks: 132 UI, 24 Wispr transport/fallback, 15 proxy/rate-limit. The Docker build runs with no `.env` and no secrets. The same suite passes against the Docker container on port 3000.
+   174 automated Playwright checks: 135 UI, 24 Wispr transport/fallback, 15 proxy/rate-limit. The Docker build runs with no `.env` and no secrets. The same suite passes against the Docker container on port 3000.
 
-5. **"What is not built yet?"**
+5. **"Which languages are supported?"**
+   Eleven: Bhojpuri, Hindi, Odia, Bengali and Telugu on the worker side; Tamil, Kannada, Malayalam, Marathi, Gujarati, Telugu, Hindi and English on the local side. Telugu and Hindi are selectable on either panel.
+
+6. **"What is not built yet?"**
    Native two-phone relay, offline ASR, a SQLite/model cache, volume-key PTT, and a live Wispr accuracy benchmark. None of these are claimed in the UI, README, deck or video.
 
 ---
