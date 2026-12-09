@@ -8,7 +8,7 @@ Hold one button and speak in **Bhojpuri, Hindi, Odia, or Bengali** — the other
 
 **No reading. No typing. Works offline out of the box.**
 
-**[▶ Live app](https://vanisetu-theta.vercel.app/?demo=1)** · **[📱 Android APK](submission/vanisetu-1.0.apk)** · **[Code](https://github.com/yusufjohn-shaik/vanisetu)** · **[3-minute demo](submission/vanisetu-demo.mp4)** · **[Pitch deck PDF](submission/vanisetu-pitch-deck.pdf)**
+**[▶ Live app](https://vanisetu-theta.vercel.app/?demo=1)** · **[📱 Android APK](https://vanisetu-theta.vercel.app/vanisetu-1.0.apk)** · **[Code](https://github.com/yusufjohn-shaik/vanisetu)** · **[3-minute demo](submission/vanisetu-demo.mp4)** · **[Pitch deck PDF](submission/vanisetu-pitch-deck.pdf)**
 
 <p align="center">
   <img src="submission/screenshots/walkie.png" width="252" alt="VaniSetu walkie-talkie home screen" />
@@ -268,7 +268,7 @@ npm run android:apk    # Syncs and runs ./gradlew assembleDebug
 
 Debug APK output: `android/app/build/outputs/apk/debug/app-debug.apk`
 
-**Prebuilt signed APK:** [submission/vanisetu-1.0.apk](submission/vanisetu-1.0.apk) — 4.4 MB, release-signed, Android 7.0+ (`minSdk 24`), `targetSdk 36`. Built from the final web bundle and launched on an Android 15 emulator; see [walkie](submission/screenshots/apk-walkie.png), [guides](submission/screenshots/apk-guides.png) and [settings](submission/screenshots/apk-settings.png).
+**Prebuilt signed APK:** [vanisetu-theta.vercel.app/vanisetu-1.0.apk](https://vanisetu-theta.vercel.app/vanisetu-1.0.apk) ([repo copy](submission/vanisetu-1.0.apk)) — 4.4 MB, release-signed, Android 7.0+ (`minSdk 24`), `targetSdk 36`. Built from the final web bundle and launched on an Android 15 emulator; see [walkie](submission/screenshots/apk-walkie.png), [guides](submission/screenshots/apk-guides.png) and [settings](submission/screenshots/apk-settings.png).
 
 Install over USB (or copy the APK to the phone and open it):
 
