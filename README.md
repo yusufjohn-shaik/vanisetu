@@ -16,7 +16,7 @@ Hold one button and speak in **Bhojpuri, Hindi, Odia, Bengali, or Telugu** — t
   <img src="submission/screenshots/log.png" width="252" alt="Conversation log with bilingual cards" />
 </p>
 
-[![Languages](https://img.shields.io/badge/Languages-11%20Indian%20Languages-B4531F?style=flat-square)](#-interactive-11-language-explorer)
+[![Languages](https://img.shields.io/badge/Languages-11%20Supported-B4531F?style=flat-square)](#-interactive-11-language-explorer)
 [![Scenarios](https://img.shields.io/badge/Offline%20Scenarios-40%20Built--In%20(31%20Guides)-0E5A4A?style=flat-square)](#-interactive-field-scenario-catalog)
 [![Wispr Flow](https://img.shields.io/badge/Speech%20AI-Wispr%20Flow%20%2B%20Device%20Fallback-171512?style=flat-square)](#-architecture--resilience-pipeline)
 [![Android](https://img.shields.io/badge/Mobile-Capacitor%208%20Android-34d399?style=flat-square)](#-launch--build-paths)
