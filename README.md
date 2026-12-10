@@ -8,6 +8,8 @@ Hold one button and speak in **Bhojpuri, Hindi, Odia, or Bengali** — the other
 
 **No reading. No typing. Works offline out of the box.**
 
+**[▶ Live app](https://vanisetu-theta.vercel.app/?demo=1)** · **[📱 Android APK](https://vanisetu-theta.vercel.app/apk)** · **[Code](https://github.com/yusufjohn-shaik/vanisetu)** · **[Judge script](submission/judge-script.md)**
+
 [![Languages](https://img.shields.io/badge/Languages-11%20Indian%20Languages-f59e0b?style=flat-square)](#-interactive-11-language-explorer)
 [![Scenarios](https://img.shields.io/badge/Offline%20Scenarios-40%20Built--In%20(31%20Guides)-0f766e?style=flat-square)](#-interactive-field-scenario-catalog)
 [![Wispr Flow](https://img.shields.io/badge/Speech%20AI-Wispr%20Flow%20%2B%20Device%20Fallback-171512?style=flat-square)](#-architecture--resilience-pipeline)
