@@ -10,6 +10,7 @@ android/build
 android/app/build
 android/local.properties
 *.apk
+!public/vanisetu-1.0.apk
 *.aab
 tests
 submission/*.mp4

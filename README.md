@@ -110,6 +110,7 @@ Click any module below to inspect how it works and jump straight to its implemen
 - **11-Language Stopwords & No-Guess Safety Guard**: [translate.ts](src/lib/translate.ts) preserves Indic vowel signs/halants (`\p{M}`), filters stopwords across all 11 languages including English, requires confident scoring (`>= 0.58`) before auto-speaking offline, surfaces a **"Did you mean?" picture confirmation card** (`0.30–0.58`) without auto-speaking, and treats unrelated chitchat as a silent no-match prompt.
 - **Spoken Number-Word & Digit Slot Preservation**: Spoken Hindi/Hinglish/Indic number words (`"सात सौ पचास"` → `750`) and Indic digits (`०-९`, `০-৯`, etc.) are normalized in [ledger.ts](src/lib/ledger.ts) and injected into matched scenarios.
 - **Explicit Guided Mode vs Multi-Provider Free-Form AI**: When no AI key exists, the header explicitly signals **`Guided only`**; when configured (`OpenAI`, `Gemini`, `Groq`, or `Sarvam`), VaniSetu sends recent conversation history and extracts structured pay, overtime, and safety entities.
+- **In-app Key Health Indicators**: Every Wispr / LLM / speech key field checks the provider when you leave the field or tap its status dot, showing **Working**, **Invalid key**, or **Can't verify** without starting a real translation.
 
 </details>
 
