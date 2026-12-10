@@ -11,8 +11,8 @@
     "start": "node server.mjs",
     "test": "npm run build && node tests/run-all.mjs",
     "test:all": "npm run build && node tests/run-all.mjs",
-    "android:sync": "npm run build && cap sync android",
-    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug"
+    "android:sync": "npm run build && node -e \"const fs=require('node:fs');for(const p of ['dist/vanisetu-1.0.apk','android/app/src/main/assets/public/vanisetu-1.0.apk'])fs.rmSync(p,{force:true})\" && cap sync android",
+    "android:apk": "npm run android:sync && cd android && bash ./gradlew assembleDebug"
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "^7.0.1",
