@@ -509,11 +509,22 @@
 
 .key-dot {
   flex: none;
+  box-sizing: border-box;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--muted);
   box-shadow: 0 0 0 2px var(--line);
+}
+
+.key-indicator.is-missing {
+  color: var(--muted);
+}
+
+.key-indicator.is-missing .key-dot {
+  border: 1.5px solid var(--muted);
+  background: transparent;
+  box-shadow: none;
 }
 
 .key-indicator.is-ok {

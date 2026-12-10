@@ -59,7 +59,7 @@ const AI_PRESETS = [
   { label: 'Sarvam', baseUrl: 'https://api.sarvam.ai/v1', model: 'sarvam-m' },
 ] as const
 
-type KeyStatusState = 'idle' | 'checking' | 'ok' | 'bad' | 'warn' | 'proxy'
+type KeyStatusState = 'missing' | 'idle' | 'checking' | 'ok' | 'bad' | 'warn' | 'proxy'
 
 interface KeyStatus {
   state: KeyStatusState
@@ -68,6 +68,7 @@ interface KeyStatus {
 }
 
 const KEY_STATUS_TEXT: Record<KeyStatusState, string> = {
+  missing: 'No key',
   idle: 'Test key',
   checking: 'Checking…',
   ok: 'Working',
@@ -91,19 +92,25 @@ function KeyIndicator({
   const action =
     status.state === 'idle'
       ? 'Click to test.'
-      : status.state === 'checking' || status.state === 'proxy'
-        ? ''
-        : 'Click to test again.'
+      : status.state === 'missing'
+        ? 'Paste a key above to test.'
+        : status.state === 'checking' || status.state === 'proxy'
+          ? ''
+          : 'Click to test again.'
   const title = [text, status.detail, action].filter(Boolean).join(' · ')
+  const ariaDetail =
+    status.state === 'proxy' || status.state === 'missing'
+      ? (status.detail ?? action)
+      : 'Activate to test.'
 
   return (
     <button
       type="button"
       className={`key-indicator is-${status.state}`}
       onClick={onTest}
-      disabled={status.state === 'checking' || status.state === 'proxy'}
+      disabled={status.state === 'checking' || status.state === 'proxy' || status.state === 'missing'}
       title={title}
-      aria-label={`${label} key status: ${text}. ${status.state === 'proxy' ? (status.detail ?? '') : 'Activate to test.'}`}
+      aria-label={`${label} key status: ${text}. ${ariaDetail}`}
       aria-live="polite"
     >
       <span className="key-dot" aria-hidden="true" />
@@ -219,7 +226,7 @@ export function SettingsDrawer({
     }, 450)
   }
 
-  const statusFor = (kind: KeyKind): KeyStatus | null => {
+  const statusFor = (kind: KeyKind): KeyStatus => {
     if (keyValue(kind, draft).trim()) {
       const status = keyChecks[kind]
       return status.fingerprint === fingerprintFor(kind, draft) ? status : { state: 'idle' }
@@ -233,7 +240,7 @@ export function SettingsDrawer({
     if (kind === 'speech' && serverCaps.whisper) {
       return { state: 'proxy', detail: 'The server holds the speech key.' }
     }
-    return null
+    return { state: 'missing' }
   }
 
   useEffect(() => {
