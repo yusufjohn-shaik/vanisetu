@@ -160,6 +160,16 @@ export function SettingsDrawer({
   const cancelAllChecks = () => {
     const kinds: KeyKind[] = ['llm', 'speech', 'wispr']
     kinds.forEach(invalidateCheck)
+    setKeyChecks((current) => {
+      let changed = false
+      const next = { ...current }
+      for (const kind of kinds) {
+        if (next[kind].state !== 'checking') continue
+        next[kind] = { state: 'idle' }
+        changed = true
+      }
+      return changed ? next : current
+    })
   }
 
   const fingerprintFor = (kind: KeyKind, value: ApiSettings): string => {
