@@ -3,6 +3,7 @@ import { Header } from './components/Header'
 import { TalkZone } from './components/TalkZone'
 import { VoiceDock } from './components/VoiceDock'
 import { ChatFeed } from './components/ChatFeed'
+import { TextTrialPopup } from './components/TextTrialPopup'
 import { Toast, type ToastData } from './components/Toast'
 import { IntroStage } from './components/IntroStage'
 import { IntroLanguageModal } from './components/IntroLanguageModal'
@@ -122,6 +123,7 @@ export default function App() {
   const [speakingId, setSpeakingId] = useState<string | null>(null)
   const [micError, setMicError] = useState('')
   const [sheet, setSheet] = useState<SheetName>(null)
+  const [textTrialOpen, setTextTrialOpen] = useState(false)
   const [emergencyOpen, setEmergencyOpen] = useState(false)
   const [billboardMessage, setBillboardMessage] = useState<ChatMessage | null>(null)
   const [mountedModals, setMountedModals] = useState({
@@ -713,6 +715,8 @@ export default function App() {
   }
 
   const handleTextTrial = async (text: string) => {
+    cancelActiveTalk()
+    if (demoRunning) stopDemo(false)
     const turnId = ++turnSeqRef.current
     const started = performance.now()
     setSheet(null)
@@ -955,15 +959,27 @@ export default function App() {
   }, [nativeApp])
 
   useEffect(() => {
+    if (introVisible || langPickerOpen || emergencyOpen || sheet) setTextTrialOpen(false)
+  }, [introVisible, langPickerOpen, emergencyOpen, sheet])
+
+  useEffect(() => {
     if (!nativeApp) return
     void SplashScreen.hide().catch(() => undefined)
   }, [nativeApp])
+
+  useEffect(() => {
+    if (introVisible || langPickerOpen || emergencyOpen || sheet) setTextTrialOpen(false)
+  }, [introVisible, langPickerOpen, emergencyOpen, sheet])
 
   useEffect(() => {
     if (!nativeApp) return
     let disposed = false
     let handle: { remove: () => Promise<void> } | null = null
     void CapacitorApp.addListener('backButton', () => {
+      if (textTrialOpen) {
+        setTextTrialOpen(false)
+        return
+      }
       if (langPickerOpen) {
         setLangPickerOpen(false)
         if (introVisible) setIntroVisible(false)
@@ -1003,7 +1019,7 @@ export default function App() {
       if (handle) void handle.remove()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nativeApp, emergencyOpen, sheet, demoRunning, billboardMessage, langPickerOpen, introVisible])
+  }, [nativeApp, textTrialOpen, emergencyOpen, sheet, demoRunning, billboardMessage, langPickerOpen, introVisible])
 
   const talkDisabled = demoRunning || Boolean(processingSide) || emergencyOpen || introVisible || langPickerOpen
 
@@ -1128,6 +1144,15 @@ export default function App() {
         )}
       </main>
 
+      <TextTrialPopup
+        open={textTrialOpen}
+        suspended={introVisible || langPickerOpen || emergencyOpen || Boolean(sheet)}
+        workerLang={workerLang}
+        localLang={localLang}
+        onOpenChange={setTextTrialOpen}
+        onRun={handleTextTrial}
+      />
+
       <Toast toast={toast} onClose={dismissToast} />
 
       <IntroStage
@@ -1172,7 +1197,6 @@ export default function App() {
             onSave={handleSaveSettings}
             onThemeChange={setTheme}
             onOpenUiLang={openUiLangPicker}
-            onTextTrial={handleTextTrial}
             onClearChat={handleClearChat}
           />
         )}

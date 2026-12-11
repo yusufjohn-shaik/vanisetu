@@ -12,9 +12,7 @@ import {
   RefreshCw,
   Settings,
   ShieldCheck,
-  Sparkles,
   Sun,
-  Type,
   Volume2,
   X,
 } from 'lucide-react'
@@ -42,7 +40,6 @@ interface SettingsDrawerProps {
   onSave: (settings: ApiSettings) => void
   onThemeChange: (theme: ThemeMode) => void
   onOpenUiLang: () => void
-  onTextTrial: (text: string) => void
   onClearChat: () => void
 }
 
@@ -131,7 +128,6 @@ export function SettingsDrawer({
   onSave,
   onThemeChange,
   onOpenUiLang,
-  onTextTrial,
   onClearChat,
 }: SettingsDrawerProps) {
   const [draft, setDraft] = useState<ApiSettings>(settings)
@@ -141,7 +137,6 @@ export function SettingsDrawer({
   const nativeApp = isNativeApp()
   const [testingLang, setTestingLang] = useState<LangCode | null>(null)
   const [voiceMessage, setVoiceMessage] = useState('')
-  const [trialText, setTrialText] = useState('')
   const [keyChecks, setKeyChecks] = useState<Record<KeyKind, KeyStatus>>({
     llm: { state: 'idle' },
     speech: { state: 'idle' },
@@ -315,12 +310,6 @@ export function SettingsDrawer({
       setTestingLang(null)
       setVoiceMessage('Speech synthesis is unavailable in this browser. Try Chrome on Android or desktop.')
     }
-  }
-
-  const submitTrial = () => {
-    if (!trialText.trim()) return
-    onTextTrial(trialText.trim())
-    setTrialText('')
   }
 
   const worker = LANGUAGES[workerLang]
@@ -693,39 +682,6 @@ export function SettingsDrawer({
               ? 'Uses the Android system voice. Bhojpuri uses Hindi.'
               : 'Bhojpuri is spoken with a Hindi voice. Chrome gives the best Indian voices.'}
           </p>
-        </section>
-
-        <section className="settings-section">
-          <div className="settings-section-head">
-            <span className="settings-number">6</span>
-            <div>
-              <h3>Assessor text trial</h3>
-              <p>Type a phrase to test translation without a microphone.</p>
-            </div>
-            <span className="trial-pair">
-              {worker.tag} → {local.tag}
-            </span>
-          </div>
-          <div className="trial-row">
-            <div className="input-wrap">
-              <Type size={16} className="trial-type-icon" />
-              <input
-                type="text"
-                value={trialText}
-                onChange={(event) => setTrialText(event.target.value)}
-                placeholder={`Type in ${worker.name} or English…`}
-                aria-label="Text trial input"
-                onKeyDown={(event) => {
-                  if (event.key !== 'Enter') return
-                  event.preventDefault()
-                  submitTrial()
-                }}
-              />
-            </div>
-            <button type="button" className="trial-go" onClick={submitTrial} disabled={!trialText.trim()}>
-              <Sparkles size={15} /> Try
-            </button>
-          </div>
         </section>
 
         <div className="settings-footer-note">

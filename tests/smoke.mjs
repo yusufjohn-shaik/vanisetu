@@ -151,6 +151,11 @@ async function waitForNewCard(page, before, { needle = '', selector = '' } = {},
  * text trial" check still covers the keyboard path.
  */
 async function submitTextTrial(page, text) {
+  const panelOpen = page.locator('.text-trial-popup.is-open')
+  if (!(await panelOpen.count())) {
+    await page.getByRole('button', { name: 'Open assessor text trial' }).click()
+    await page.waitForSelector('.text-trial-popup.is-open')
+  }
   const input = page.locator('input[aria-label="Text trial input"]')
   await input.fill(text)
   await page.waitForFunction(() => {
@@ -158,7 +163,7 @@ async function submitTextTrial(page, text) {
     return button instanceof HTMLButtonElement && !button.disabled
   })
   await page.locator('.trial-go').click()
-  await page.waitForFunction(() => !document.querySelector('.settings-panel'), null, { timeout: 5000 })
+  await page.waitForFunction(() => !document.querySelector('.text-trial-popup.is-open'), null, { timeout: 5000 })
 }
 
 try {
@@ -465,6 +470,21 @@ try {
       'sk-test-123',
   )
 
+  await page.getByRole('button', { name: 'Open assessor text trial' }).click()
+  await page.waitForSelector('.text-trial-popup.is-open')
+  check('homepage text trial opens from left edge', (await page.locator('.text-trial-popup.is-open').count()) === 1)
+  check('homepage text trial offers four samples', (await page.locator('.text-trial-sample').count()) === 4)
+  const firstTrialSample = page.locator('.text-trial-sample').first()
+  const firstTrialPhrase = await firstTrialSample.getAttribute('title')
+  await firstTrialSample.click()
+  check(
+    'sample fills the text trial input',
+    Boolean(firstTrialPhrase) && (await page.locator('input[aria-label="Text trial input"]').inputValue()) === firstTrialPhrase,
+  )
+  await page.getByRole('button', { name: 'Close text trial' }).click()
+  await page.waitForFunction(() => !document.querySelector('.text-trial-popup.is-open'))
+  check('text trial popup closes', (await page.locator('.text-trial-popup.is-open').count()) === 0)
+
   const aiBodies = []
   await page.route('**/chat/completions', (route) => {
     aiBodies.push(route.request().postDataJSON())
@@ -486,7 +506,6 @@ try {
       }),
     })
   })
-  await openSettingsViaHold(page)
   const cardsBeforeAi = await page.locator('.chat-card').count()
   await submitTextTrial(page, 'मुझे सेफ्टी हेलमेट चाहिए')
   const aiCard = await waitForNewCard(page, cardsBeforeAi, { needle: 'சேஃப்டி' }, 20000)
@@ -509,7 +528,8 @@ try {
     .waitForFunction(() => !document.querySelector('.chat-audio-chip.is-speaking'), null, { timeout: 8000 })
     .catch(() => {})
   const cardsBeforeFailure = await page.locator('.chat-card').count()
-  await openSettingsViaHold(page)
+  await page.getByRole('button', { name: 'Open assessor text trial' }).click()
+  await page.waitForSelector('.text-trial-popup.is-open')
   const trialInput = page.locator('input[aria-label="Text trial input"]')
   await trialInput.fill('मुझे सेफ्टी हेलमेट चाहिए')
   await page.waitForFunction(() => {
@@ -517,8 +537,8 @@ try {
     return button instanceof HTMLButtonElement && !button.disabled
   })
   await trialInput.press('Enter')
-  await page.waitForFunction(() => !document.querySelector('.settings-panel'), null, { timeout: 5000 })
-  check('Enter runs text trial', (await page.locator('.settings-panel').count()) === 0)
+  await page.waitForFunction(() => !document.querySelector('.text-trial-popup.is-open'), null, { timeout: 5000 })
+  check('Enter runs text trial from homepage popup', (await page.locator('.text-trial-popup.is-open').count()) === 0)
   try {
     await page.waitForFunction(
       (before) => document.querySelectorAll('.chat-card').length === before + 1,
@@ -606,14 +626,12 @@ try {
 
   /* Slot-preserving, spoken number words, compound & Hinglish ------- */
   console.log('\n== slot preservation, spoken words & Hinglish matching ==')
-  await openSettingsViaHold(page)
   const cardsBeforeWage = await page.locator('.chat-card').count()
   await submitTextTrial(page, 'आज की दिहाड़ी सात सौ पचास रुपये है')
   const wageCard = await waitForNewCard(page, cardsBeforeWage, { needle: '750' })
   const wageCardText = await wageCard.locator('.translation-text').innerText()
   check('offline translation parses spoken Hindi number words (750)', wageCardText.includes('750'), wageCardText)
 
-  await openSettingsViaHold(page)
   const cardsBeforeCompound = await page.locator('.chat-card').count()
   await submitTextTrial(page, 'मुझे दो दिन की छुट्टी और 1000 रुपये एडवांस चाहिए')
   const compoundCard = await waitForNewCard(page, cardsBeforeCompound, { needle: 'முன்பணம்' })
@@ -624,7 +642,6 @@ try {
     compoundText,
   )
 
-  await openSettingsViaHold(page)
   const cardsBeforeChest = await page.locator('.chat-card').count()
   await submitTextTrial(page, 'seene mein dard aur saans mein dikkat')
   const chestCard = await waitForNewCard(page, cardsBeforeChest, { needle: 'ஆஸ்பத்திரி' })
@@ -636,7 +653,6 @@ try {
   console.log('\n== English & Telugu translator ==')
   await selectLang(page, 'Speaker 1', 'English')
   await selectLang(page, 'Speaker 2', 'తెలుగు')
-  await openSettingsViaHold(page)
   const cardsBeforeEnTel = await page.locator('.chat-card').count()
   await submitTextTrial(page, 'Today daily wage is 850 rupees')
   const enTelCard = await waitForNewCard(page, cardsBeforeEnTel, { needle: 'కూలి' })
@@ -649,7 +665,6 @@ try {
 
   /* Low-confidence ambiguity: Did you mean confirmation card ------- */
   console.log('\n== confirmation guard (never auto-speak guess) ==')
-  await openSettingsViaHold(page)
   const spokenBeforeAmbiguous = await page.evaluate(() => window.__spoken.length)
   const cardsBeforeAmbiguous = await page.locator('.chat-card').count()
   await submitTextTrial(page, 'bhai kal kaam par aana hai')
@@ -662,7 +677,6 @@ try {
   await page.waitForFunction((before) => window.__spoken.length > before, spokenBeforeAmbiguous, { timeout: 5000 })
   check('confirming picture option speaks Tamil aloud', (await page.evaluate(() => window.__spoken.at(-1)?.lang)) === 'ta-IN')
 
-  await openSettingsViaHold(page)
   const spokenBeforeNoMatch = await page.evaluate(() => window.__spoken.length)
   const cardsBeforeNoMatch = await page.locator('.chat-card').count()
   await submitTextTrial(page, 'आज मौसम बहुत अच्छा है')
