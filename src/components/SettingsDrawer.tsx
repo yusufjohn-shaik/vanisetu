@@ -23,6 +23,7 @@ import { GUIDE_SCENARIOS, SCENARIOS } from '../data/scenarios'
 import { isNativeApp } from '../lib/platform'
 import { tts } from '../lib/tts'
 import { SITE_DICTIONARY } from '../lib/wispr'
+import { checkLlmKey, checkSpeechKey, checkWisprKey, type KeyKind } from '../lib/keycheck'
 import type { ApiSettings } from '../lib/translate'
 import type { ThemeMode } from '../lib/storage'
 import type { ServerCapabilities } from '../lib/proxy'
@@ -52,11 +53,71 @@ const AI_PRESETS = [
   {
     label: 'Gemini',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
   },
   { label: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
   { label: 'Sarvam', baseUrl: 'https://api.sarvam.ai/v1', model: 'sarvam-m' },
 ] as const
+
+type KeyStatusState = 'missing' | 'idle' | 'checking' | 'ok' | 'bad' | 'warn' | 'proxy'
+
+interface KeyStatus {
+  state: KeyStatusState
+  detail?: string
+  fingerprint?: string
+}
+
+const KEY_STATUS_TEXT: Record<KeyStatusState, string> = {
+  missing: 'No key',
+  idle: 'Test key',
+  checking: 'Checking…',
+  ok: 'Working',
+  bad: 'Invalid key',
+  warn: "Can't verify",
+  proxy: 'Server proxy',
+}
+
+function KeyIndicator({
+  label,
+  okLabel = 'Working',
+  status,
+  onTest,
+}: {
+  label: string
+  okLabel?: string
+  status: KeyStatus
+  onTest: () => void
+}) {
+  const text = status.state === 'ok' ? okLabel : KEY_STATUS_TEXT[status.state]
+  const action =
+    status.state === 'idle'
+      ? 'Click to test.'
+      : status.state === 'missing'
+        ? 'Paste a key above to test.'
+        : status.state === 'checking' || status.state === 'proxy'
+          ? ''
+          : 'Click to test again.'
+  const title = [text, status.detail, action].filter(Boolean).join(' · ')
+  const ariaDetail =
+    status.state === 'proxy' || status.state === 'missing'
+      ? (status.detail ?? action)
+      : 'Activate to test.'
+
+  return (
+    <button
+      type="button"
+      className={`key-indicator is-${status.state}`}
+      onClick={onTest}
+      disabled={status.state === 'checking' || status.state === 'proxy' || status.state === 'missing'}
+      title={title}
+      aria-label={`${label} key status: ${text}. ${ariaDetail}`}
+      aria-live="polite"
+    >
+      <span className="key-dot" aria-hidden="true" />
+      <span>{text}</span>
+    </button>
+  )
+}
 
 export function SettingsDrawer({
   open,
@@ -81,15 +142,116 @@ export function SettingsDrawer({
   const [testingLang, setTestingLang] = useState<LangCode | null>(null)
   const [voiceMessage, setVoiceMessage] = useState('')
   const [trialText, setTrialText] = useState('')
+  const [keyChecks, setKeyChecks] = useState<Record<KeyKind, KeyStatus>>({
+    llm: { state: 'idle' },
+    speech: { state: 'idle' },
+    wispr: { state: 'idle' },
+  })
   const closeRef = useRef<HTMLButtonElement | null>(null)
+  const draftRef = useRef(draft)
+  const checkSeq = useRef<Record<KeyKind, number>>({ llm: 0, speech: 0, wispr: 0 })
+  const checkTimers = useRef<Partial<Record<KeyKind, number>>>({})
+
+  const clearCheckTimer = (kind: KeyKind) => {
+    const timer = checkTimers.current[kind]
+    if (timer === undefined) return
+    window.clearTimeout(timer)
+    delete checkTimers.current[kind]
+  }
+
+  const invalidateCheck = (kind: KeyKind) => {
+    clearCheckTimer(kind)
+    checkSeq.current[kind] += 1
+  }
+
+  const cancelAllChecks = () => {
+    const kinds: KeyKind[] = ['llm', 'speech', 'wispr']
+    kinds.forEach(invalidateCheck)
+    setKeyChecks((current) => {
+      let changed = false
+      const next = { ...current }
+      for (const kind of kinds) {
+        if (next[kind].state !== 'checking') continue
+        next[kind] = { state: 'idle' }
+        changed = true
+      }
+      return changed ? next : current
+    })
+  }
+
+  const fingerprintFor = (kind: KeyKind, value: ApiSettings): string => {
+    if (kind === 'wispr') return value.wisprKey.trim()
+    if (kind === 'llm') {
+      return [value.apiKey.trim(), value.baseUrl.trim(), value.model.trim()].join('|')
+    }
+    return [value.speechKey.trim(), value.baseUrl.trim()].join('|')
+  }
+
+  const keyValue = (kind: KeyKind, value: ApiSettings): string => {
+    if (kind === 'wispr') return value.wisprKey
+    if (kind === 'llm') return value.apiKey
+    return value.speechKey
+  }
+
+  const runCheck = async (kind: KeyKind) => {
+    const snapshot = { ...draftRef.current }
+    if (!keyValue(kind, snapshot).trim()) return
+    clearCheckTimer(kind)
+    const seq = ++checkSeq.current[kind]
+    const fingerprint = fingerprintFor(kind, snapshot)
+    setKeyChecks((current) => ({ ...current, [kind]: { state: 'checking', fingerprint } }))
+    let result
+    try {
+      result =
+        kind === 'wispr'
+          ? await checkWisprKey(snapshot)
+          : kind === 'llm'
+            ? await checkLlmKey(snapshot)
+            : await checkSpeechKey(snapshot)
+    } catch {
+      result = { state: 'warn' as const, detail: 'The key check failed unexpectedly.' }
+    }
+    if (checkSeq.current[kind] !== seq) return
+    setKeyChecks((current) => ({ ...current, [kind]: { ...result, fingerprint } }))
+  }
+
+  const scheduleCheck = (kind: KeyKind) => {
+    clearCheckTimer(kind)
+    // A result for an older value must never overwrite this one.
+    checkSeq.current[kind] += 1
+    if (!keyValue(kind, draftRef.current).trim()) return
+    checkTimers.current[kind] = window.setTimeout(() => {
+      delete checkTimers.current[kind]
+      void runCheck(kind)
+    }, 450)
+  }
+
+  const statusFor = (kind: KeyKind): KeyStatus => {
+    if (keyValue(kind, draft).trim()) {
+      const status = keyChecks[kind]
+      return status.fingerprint === fingerprintFor(kind, draft) ? status : { state: 'idle' }
+    }
+    if (kind === 'wispr' && serverCaps.wispr) {
+      return { state: 'proxy', detail: 'The server holds the Wispr key.' }
+    }
+    if (kind === 'llm' && serverCaps.ai) {
+      return { state: 'proxy', detail: 'The server holds the LLM key.' }
+    }
+    if (kind === 'speech' && serverCaps.whisper) {
+      return { state: 'proxy', detail: 'The server holds the speech key.' }
+    }
+    return { state: 'missing' }
+  }
 
   useEffect(() => {
     if (!open) {
       tts.stop()
       setTestingLang(null)
+      cancelAllChecks()
       return
     }
     setDraft(settings)
+    draftRef.current = settings
     setVoiceMessage('')
     const timer = window.setTimeout(() => closeRef.current?.focus(), 120)
     return () => window.clearTimeout(timer)
@@ -97,10 +259,34 @@ export function SettingsDrawer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  const update = (patch: Partial<ApiSettings>) => setDraft((current) => ({ ...current, ...patch }))
+  useEffect(() => {
+    draftRef.current = draft
+  }, [draft])
+
+  const markEdited = (kind: KeyKind) => {
+    invalidateCheck(kind)
+    setKeyChecks((current) =>
+      current[kind].state === 'idle' ? current : { ...current, [kind]: { state: 'idle' } },
+    )
+  }
+
+  const update = (patch: Partial<ApiSettings>) => {
+    const next = { ...draftRef.current, ...patch }
+    draftRef.current = next
+    setDraft(next)
+    if ('wisprKey' in patch) markEdited('wispr')
+    if ('apiKey' in patch) markEdited('llm')
+    if ('speechKey' in patch) markEdited('speech')
+    if ('baseUrl' in patch) {
+      markEdited('llm')
+      markEdited('speech')
+    }
+    if ('model' in patch) markEdited('llm')
+  }
 
   const save = (event: FormEvent) => {
     event.preventDefault()
+    cancelAllChecks()
     const clean: ApiSettings = {
       apiKey: draft.apiKey.trim(),
       baseUrl: draft.baseUrl.trim() || DEFAULT_BASE_URL,
@@ -111,6 +297,11 @@ export function SettingsDrawer({
     tts.stop()
     void hapticTap('light')
     onSave(clean)
+  }
+
+  const close = () => {
+    cancelAllChecks()
+    onClose()
   }
 
   const testVoice = async (lang: LangCode) => {
@@ -134,6 +325,18 @@ export function SettingsDrawer({
 
   const worker = LANGUAGES[workerLang]
   const local = LANGUAGES[localLang]
+  const wisprStatus = statusFor('wispr')
+  const llmStatus = statusFor('llm')
+  const speechStatus = statusFor('speech')
+  const keyPill = (status: KeyStatus | null, configuredLabel: string) => {
+    if (status?.state === 'bad') return { label: 'Check key', className: 'bad' }
+    if (status?.state === 'checking') return { label: 'Checking…', className: 'warn' }
+    if (status?.state === 'warn') return { label: 'Check key', className: 'warn' }
+    return { label: configuredLabel, className: 'on' }
+  }
+  const wisprPill = keyPill(wisprStatus, 'Wispr on')
+  const llmPill = keyPill(llmStatus, 'Key saved')
+  const speechPill = keyPill(speechStatus, 'Fallback on')
 
   return (
     <BottomSheet
@@ -141,7 +344,7 @@ export function SettingsDrawer({
       panelClassName="settings-panel"
       overlayClassName="drawer-overlay"
       ariaLabelledBy="settings-title"
-      onClose={onClose}
+      onClose={close}
       header={
         <header className="sheet-head">
           <div className="sheet-title-wrap">
@@ -153,7 +356,7 @@ export function SettingsDrawer({
               <p>Appearance, Wispr Flow key, AI translation, voice check</p>
             </div>
           </div>
-          <button ref={closeRef} type="button" className="icon-btn close-btn" onClick={onClose} aria-label="Close settings">
+          <button ref={closeRef} type="button" className="icon-btn close-btn" onClick={close} aria-label="Close settings">
             <X size={20} />
           </button>
         </header>
@@ -230,8 +433,12 @@ export function SettingsDrawer({
               </h3>
               <p>Cloud dictation in 100+ languages. Leave empty to use device speech.</p>
             </div>
-            <span className={`key-state ${draft.wisprKey || serverCaps.wispr ? 'on' : ''}`}>
-              {draft.wisprKey ? 'Wispr on' : serverCaps.wispr ? 'Server proxy' : 'Device'}
+            <span
+              className={`key-state ${
+                draft.wisprKey ? wisprPill.className : serverCaps.wispr ? 'on' : ''
+              }`}
+            >
+              {draft.wisprKey ? wisprPill.label : serverCaps.wispr ? 'Server proxy' : 'Device'}
             </span>
           </div>
 
@@ -249,14 +456,22 @@ export function SettingsDrawer({
           </div>
 
           <label className="field">
-            <span className="field-label-text">
+            <span className="field-label-text key-label">
               <KeyRound size={14} /> Wispr Flow API key
+              {wisprStatus && (
+                <KeyIndicator
+                  label="Wispr Flow"
+                  status={wisprStatus}
+                  onTest={() => void runCheck('wispr')}
+                />
+              )}
             </span>
             <div className="input-wrap">
               <input
                 type={showWispr ? 'text' : 'password'}
                 value={draft.wisprKey}
                 onChange={(event) => update({ wisprKey: event.target.value })}
+                onBlur={() => scheduleCheck('wispr')}
                 placeholder="Wispr API key (optional)"
                 autoComplete="off"
                 spellCheck={false}
@@ -283,8 +498,12 @@ export function SettingsDrawer({
               </h3>
               <p>Improves free-form dialect translation while keeping field vocabulary.</p>
             </div>
-            <span className={`key-state ${draft.apiKey || serverCaps.ai ? 'on' : ''}`}>
-              {draft.apiKey ? 'Key saved' : serverCaps.ai ? 'Server proxy' : 'Guided only'}
+            <span
+              className={`key-state ${
+                draft.apiKey ? llmPill.className : serverCaps.ai ? 'on' : ''
+              }`}
+            >
+              {draft.apiKey ? llmPill.label : serverCaps.ai ? 'Server proxy' : 'Guided only'}
             </span>
           </div>
 
@@ -302,14 +521,18 @@ export function SettingsDrawer({
           </div>
 
           <label className="field">
-            <span className="field-label-text">
+            <span className="field-label-text key-label">
               <KeyRound size={14} /> LLM API key
+              {llmStatus && (
+                <KeyIndicator label="LLM" status={llmStatus} onTest={() => void runCheck('llm')} />
+              )}
             </span>
             <div className="input-wrap">
               <input
                 type={showLlm ? 'text' : 'password'}
                 value={draft.apiKey}
                 onChange={(event) => update({ apiKey: event.target.value })}
+                onBlur={() => scheduleCheck('llm')}
                 placeholder="sk-… (optional)"
                 autoComplete="off"
                 spellCheck={false}
@@ -333,6 +556,10 @@ export function SettingsDrawer({
                 type="url"
                 value={draft.baseUrl}
                 onChange={(event) => update({ baseUrl: event.target.value })}
+                onBlur={() => {
+                  scheduleCheck('llm')
+                  scheduleCheck('speech')
+                }}
                 placeholder={DEFAULT_BASE_URL}
                 autoComplete="off"
                 spellCheck={false}
@@ -345,6 +572,7 @@ export function SettingsDrawer({
                 type="text"
                 value={draft.model}
                 onChange={(event) => update({ model: event.target.value })}
+                onBlur={() => scheduleCheck('llm')}
                 placeholder="gpt-4o-mini"
                 autoComplete="off"
                 spellCheck={false}
@@ -362,20 +590,29 @@ export function SettingsDrawer({
               </h3>
               <p>Optional backup speech API if Wispr Flow is unavailable.</p>
             </div>
-            <span className={`key-state ${draft.speechKey ? 'on' : ''}`}>
-              {draft.speechKey ? 'Fallback on' : 'Off'}
+            <span className={`key-state ${draft.speechKey ? speechPill.className : ''}`}>
+              {draft.speechKey ? speechPill.label : 'Off'}
             </span>
           </div>
 
           <label className="field">
-            <span className="field-label-text">
+            <span className="field-label-text key-label">
               <KeyRound size={14} /> Speech-to-text API key
+              {speechStatus && (
+                <KeyIndicator
+                  label="Speech-to-text"
+                  okLabel="Key valid"
+                  status={speechStatus}
+                  onTest={() => void runCheck('speech')}
+                />
+              )}
             </span>
             <div className="input-wrap">
               <input
                 type={showSpeech ? 'text' : 'password'}
                 value={draft.speechKey}
                 onChange={(event) => update({ speechKey: event.target.value })}
+                onBlur={() => scheduleCheck('speech')}
                 placeholder="Optional Whisper key"
                 autoComplete="off"
                 spellCheck={false}
@@ -506,7 +743,7 @@ export function SettingsDrawer({
             type="button"
             className="ghost-btn"
             onClick={() => {
-              setDraft((current) => ({ ...current, apiKey: '', speechKey: '', wisprKey: '' }))
+              update({ apiKey: '', speechKey: '', wisprKey: '' })
               setVoiceMessage('Keys cleared. Press Save settings to confirm.')
             }}
           >

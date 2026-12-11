@@ -462,6 +462,128 @@
   color: var(--green);
 }
 
+.key-state.bad {
+  border-color: var(--red);
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.key-state.warn {
+  border-color: var(--worker);
+  background: var(--worker-soft);
+  color: var(--worker);
+}
+
+.key-label {
+  width: 100%;
+}
+
+.key-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 2px 6px 2px 5px;
+  border: 1px solid transparent;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  transition:
+    background 0.16s var(--ease),
+    border-color 0.16s var(--ease);
+}
+
+.key-indicator:not(:disabled) {
+  cursor: pointer;
+}
+
+.key-indicator:not(:disabled):hover {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.key-dot {
+  flex: none;
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: 0 0 0 2px var(--line);
+}
+
+.key-indicator.is-missing {
+  color: var(--muted);
+}
+
+.key-indicator.is-missing .key-dot {
+  border: 1.5px solid var(--muted);
+  background: transparent;
+  box-shadow: none;
+}
+
+.key-indicator.is-ok {
+  color: var(--green);
+}
+
+.key-indicator.is-ok .key-dot {
+  background: var(--green);
+  box-shadow: 0 0 0 2px var(--green-soft);
+}
+
+.key-indicator.is-bad {
+  color: var(--red);
+}
+
+.key-indicator.is-bad .key-dot {
+  background: var(--red);
+  box-shadow: 0 0 0 2px var(--red-soft);
+}
+
+.key-indicator.is-warn {
+  color: var(--worker);
+}
+
+.key-indicator.is-warn .key-dot {
+  background: var(--worker);
+  box-shadow: 0 0 0 2px var(--worker-soft);
+}
+
+.key-indicator.is-checking {
+  color: var(--worker);
+}
+
+.key-indicator.is-checking .key-dot {
+  background: var(--worker);
+  animation: key-pulse 0.9s ease-in-out infinite;
+}
+
+.key-indicator.is-proxy {
+  color: var(--green);
+}
+
+.key-indicator.is-proxy .key-dot {
+  background: var(--green);
+  box-shadow: 0 0 0 2px var(--green-soft);
+}
+
+@keyframes key-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .theme-segment {
   display: grid;
   grid-template-columns: 1fr 1fr;
