@@ -472,7 +472,7 @@ try {
 
   await page.getByRole('button', { name: 'Open assessor text trial' }).click()
   await page.waitForSelector('.text-trial-popup.is-open')
-  check('homepage text trial opens from left edge', (await page.locator('.text-trial-popup.is-open').count()) === 1)
+  check('homepage text trial opens from right edge', (await page.locator('.text-trial-popup.is-open').count()) === 1)
   check('homepage text trial offers four samples', (await page.locator('.text-trial-sample').count()) === 4)
   const firstTrialSample = page.locator('.text-trial-sample').first()
   const firstTrialPhrase = await firstTrialSample.getAttribute('title')

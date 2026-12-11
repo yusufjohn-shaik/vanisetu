@@ -909,7 +909,7 @@
 
 .text-trial-launcher {
   position: fixed;
-  left: calc(0px + var(--inset-left));
+  right: calc(0px + var(--inset-right));
   top: 50%;
   z-index: 150;
   display: flex;
@@ -919,8 +919,8 @@
   width: 34px;
   padding: 10px 0;
   border: 1px solid var(--line-strong);
-  border-left: 0;
-  border-radius: 0 13px 13px 0;
+  border-right: 0;
+  border-radius: 13px 0 0 13px;
   background: var(--surface);
   color: var(--ink-soft);
   box-shadow: var(--shadow-float);
@@ -949,12 +949,12 @@
 .text-trial-launcher.is-open {
   opacity: 0;
   pointer-events: none;
-  transform: translate(-100%, -50%);
+  transform: translate(100%, -50%);
 }
 
 .text-trial-popup {
   position: fixed;
-  left: calc(12px + var(--inset-left));
+  right: calc(12px + var(--inset-right));
   top: 50%;
   z-index: 151;
   width: min(360px, calc(100vw - 24px));
@@ -968,7 +968,7 @@
   visibility: hidden;
   pointer-events: none;
   overflow-y: auto;
-  transform: translate(-14px, -50%) scale(0.985);
+  transform: translate(14px, -50%) scale(0.985);
   transition:
     opacity 0.18s var(--ease),
     transform 0.22s var(--ease),
@@ -1115,7 +1115,7 @@
 
 @media (max-width: 480px) {
   .text-trial-popup {
-    left: calc(8px + var(--inset-left));
+    right: calc(8px + var(--inset-right));
     width: calc(100vw - 16px);
     padding: 12px;
   }

@@ -111,7 +111,7 @@ Click any module below to inspect how it works and jump straight to its implemen
 - **Spoken Number-Word & Digit Slot Preservation**: Spoken Hindi/Hinglish/Indic number words (`"सात सौ पचास"` → `750`) and Indic digits (`०-९`, `০-৯`, etc.) are normalized in [ledger.ts](src/lib/ledger.ts) and injected into matched scenarios.
 - **Explicit Guided Mode vs Multi-Provider Free-Form AI**: When no AI key exists, VaniSetu stays on guided phrases; when configured (`OpenAI`, `Gemini`, `Groq`, or `Sarvam`), it sends recent conversation history and extracts structured pay, overtime, and safety entities.
 - **In-app Key Health Indicators**: Every Wispr / LLM / speech key field shows **No key**, **Test key**, **Working**, **Invalid key**, **Can't verify**, or **Server proxy**. Leaving the field or tapping the dot checks the provider without starting a real translation.
-- **Homepage Assessor Text Trial**: A left-edge popup on the home screen translates typed phrases without a microphone. Four one-tap samples use the current worker language, so judges can test pay, safety, health, and leave phrases immediately.
+- **Homepage Assessor Text Trial**: A right-edge popup on the home screen translates typed phrases without a microphone. Four one-tap samples use the current worker language, so judges can test pay, safety, health, and leave phrases immediately.
 
 </details>
 
@@ -365,7 +365,7 @@ vanisetu/
 │   │   ├── TalkButton.tsx       Hold-to-talk button with native hints & energy halo
 │   │   ├── TalkZone.tsx         Standalone rotated/bottom zones for table-top mode
 │   │   ├── ChatFeed.tsx         Cards, field-term pills, latency badge, quick replies
-│   │   ├── TextTrialPopup.tsx   Left-edge homepage text trial with worker-language samples
+│   │   ├── TextTrialPopup.tsx   Right-edge homepage text trial with worker-language samples
 │   │   ├── BillboardModal.tsx   Fullscreen high-contrast placard for noisy environments
 │   │   ├── ShiftLogModal.tsx    Categorized session log with clipboard copy & .txt receipt
 │   │   ├── GuidesSheet.tsx      Work / Health / Pay picture guide tabs
