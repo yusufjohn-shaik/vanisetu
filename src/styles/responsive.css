@@ -36,6 +36,7 @@
 
 @media (max-width: 420px) {
   .app-header {
+    gap: 6px;
     padding-left: calc(10px + var(--inset-left));
     padding-right: calc(10px + var(--inset-right));
   }
@@ -54,7 +55,12 @@
   }
 
   .brand {
+    flex: 0 0 auto;
     gap: 6px;
+  }
+
+  .ui-lang-btn-tag {
+    display: none;
   }
 
   .brand-logo {
@@ -68,15 +74,25 @@
   }
 
   .header-btn {
-    height: 33px;
+    height: 44px;
     padding: 0 8px;
     font-size: 12px;
   }
 
-  .icon-only-btn,
-  .guides-btn {
-    width: 32px;
+  .header-actions .icon-only-btn,
+  .header-actions .guides-btn,
+  .simulate-btn {
+    width: 44px;
+    min-width: 44px;
     padding: 0;
+  }
+
+  .simulate-btn .header-btn-label {
+    display: none;
+  }
+
+  .emergency-btn {
+    padding: 0 8px;
   }
 
   .lang-trigger-role {
@@ -108,13 +124,21 @@
 }
 
 @media (max-width: 350px) {
-  .simulate-btn .header-btn-label {
+  .app-header .header-actions .header-btn,
+  .app-header .header-actions .icon-only-btn,
+  .app-header .header-actions .guides-btn,
+  .app-header .header-actions .simulate-btn {
+    width: 36px;
+    min-width: 36px;
+    padding: 0;
+  }
+
+  .emergency-btn span {
     display: none;
   }
 
-  .simulate-btn {
-    width: 36px;
-    padding: 0;
+  .ui-lang-btn {
+    padding: 0 5px;
   }
 }
 

@@ -8,11 +8,13 @@ Hold one button and speak in **Bhojpuri, Hindi, Odia, or Bengali** — the other
 
 **No reading. No typing. Works offline out of the box.**
 
+**[▶ Live app](https://vanisetu-theta.vercel.app/?demo=1)** · **[📱 Android APK](https://vanisetu-theta.vercel.app/apk)** · **[Code](https://github.com/yusufjohn-shaik/vanisetu)** · **[Judge script](submission/judge-script.md)**
+
 [![Languages](https://img.shields.io/badge/Languages-11%20Indian%20Languages-f59e0b?style=flat-square)](#-interactive-11-language-explorer)
 [![Scenarios](https://img.shields.io/badge/Offline%20Scenarios-40%20Built--In%20(31%20Guides)-0f766e?style=flat-square)](#-interactive-field-scenario-catalog)
 [![Wispr Flow](https://img.shields.io/badge/Speech%20AI-Wispr%20Flow%20%2B%20Device%20Fallback-171512?style=flat-square)](#-architecture--resilience-pipeline)
 [![Android](https://img.shields.io/badge/Mobile-Capacitor%208%20Android-34d399?style=flat-square)](#-launch--build-paths)
-[![Playwright](https://img.shields.io/badge/Checks-173%20Passing-15803d?style=flat-square)](#-verification--test-suite)
+[![Playwright](https://img.shields.io/badge/Checks-172%20Passing-15803d?style=flat-square)](#-verification--test-suite)
 
 [Architecture](#-architecture--resilience-pipeline) ·
 [Feature Explorer](#-interactive-feature-explorer) ·
@@ -107,7 +109,8 @@ Click any module below to inspect how it works and jump straight to its implemen
 
 - **11-Language Stopwords & No-Guess Safety Guard**: [translate.ts](src/lib/translate.ts) preserves Indic vowel signs/halants (`\p{M}`), filters stopwords across all 11 languages including English, requires confident scoring (`>= 0.58`) before auto-speaking offline, surfaces a **"Did you mean?" picture confirmation card** (`0.30–0.58`) without auto-speaking, and treats unrelated chitchat as a silent no-match prompt.
 - **Spoken Number-Word & Digit Slot Preservation**: Spoken Hindi/Hinglish/Indic number words (`"सात सौ पचास"` → `750`) and Indic digits (`०-९`, `০-৯`, etc.) are normalized in [ledger.ts](src/lib/ledger.ts) and injected into matched scenarios.
-- **Explicit Guided Mode vs Multi-Provider Free-Form AI**: When no AI key exists, the header explicitly signals **`Guided only`**; when configured (`OpenAI`, `Gemini`, `Groq`, or `Sarvam`), VaniSetu sends recent conversation history and extracts structured pay, overtime, and safety entities.
+- **Explicit Guided Mode vs Multi-Provider Free-Form AI**: When no AI key exists, VaniSetu stays on guided phrases; when configured (`OpenAI`, `Gemini`, `Groq`, or `Sarvam`), it sends recent conversation history and extracts structured pay, overtime, and safety entities.
+- **In-app Key Health Indicators**: Every Wispr / LLM / speech key field shows **No key**, **Test key**, **Working**, **Invalid key**, **Can't verify**, or **Server proxy**. Leaving the field or tapping the dot checks the provider without starting a real translation.
 
 </details>
 
@@ -336,7 +339,7 @@ For a from-scratch check (no `node_modules`, no `dist`): `npm ci && npm run test
 - [x] `localStorage` conversation persistence + structured Shift Ledger (spoken readout & WhatsApp share) + lazy-loaded modal code-splitting (`~46 kB` gzip main chunk)
 - [x] Localized native-script UI cues, Caregiver lock on Settings, `?demo=1` preload, guide audio previews, and 1-tap quick replies across all 11 Indian languages
 - [x] Capacitor 8 Android shell configured for `ai.vanisetu.app` / `VaniSetu` and synced via `npm run android:sync`
-- [x] 173 / 173 automated checks passing (`smoke.mjs` + `wispr.mjs` + `proxy.mjs`)
+- [x] 172 / 172 automated checks passing (`smoke.mjs` + `wispr.mjs` + `proxy.mjs`)
 - [ ] Add `WISPR_API_KEY` (server) or `VITE_WISPR_API_KEY` (`.env.local` for APK), complete the 20-sentence live benchmark table, and attach your Flow screenshot + 90s demo video before Round 3 presentation
 
 ---
@@ -387,7 +390,7 @@ vanisetu/
 ├── tests/
 │   ├── chrome.mjs               Cross-platform browser finder + speech synthesis/recognition stubs
 │   ├── run-all.mjs              Self-contained server + suite runner (`npm test`)
-│   ├── smoke.mjs                134 E2E browser checks
+│   ├── smoke.mjs                133 E2E browser checks
 │   ├── wispr.mjs                24 Wispr Flow API, Odia retry & outage fallback checks
 │   └── proxy.mjs                15 server proxy (/api/*) & rate-limiter checks
 ├── submission/

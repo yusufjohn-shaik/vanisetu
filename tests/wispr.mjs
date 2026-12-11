@@ -197,8 +197,8 @@ try {
 
   /* Odia unsupported language auto-detect retry ---------------------- */
   console.log('\n== Wispr Odia auto-detect retry ==')
-  await page.locator('.lang-chip-wrap .lang-trigger[aria-label^="Worker language"]').click()
-  await page.locator('.lang-popover[aria-label="Worker language"] .lang-pill').filter({ hasText: 'ଓଡ଼ିଆ' }).click()
+  await page.locator('.lang-chip-wrap .lang-trigger[aria-label^="Speaker 1 language"]').click()
+  await page.locator('.lang-popover[aria-label="Speaker 1 language"] .lang-pill').filter({ hasText: 'ଓଡ଼ିଆ' }).click()
   await page.waitForFunction(() => !document.querySelector('.lang-popover'))
   const requestsBeforeOdia = requests.length
   let odiaTries = 0

@@ -274,15 +274,15 @@ try {
 
   /* Language Popover ------------------------------------------------ */
   console.log('\n== language popover ==')
-  await page.locator('.lang-chip-wrap .lang-trigger[aria-label^="Local language"]').click()
-  await page.waitForSelector('.lang-popover[aria-label="Local language"]')
+  await page.locator('.lang-chip-wrap .lang-trigger[aria-label^="Speaker 2 language"]').click()
+  await page.waitForSelector('.lang-popover[aria-label="Speaker 2 language"]')
   check('all eleven options accessible inside popover', (await page.locator('.lang-popover .lang-pill').count()) === 11)
   await page.waitForTimeout(200)
   await page.screenshot({ path: `${SHOTS}/01c-lang-popover.png` })
   await page.locator('.lang-popover .lang-pill').filter({ hasText: 'తెలుగు' }).click()
   await page.waitForFunction(() => !document.querySelector('.lang-popover'))
   check('Telugu selectable on local side', (await page.locator('.zone-local .talk-button-title').innerText()).includes('తెలుగు'))
-  await selectLang(page, 'Local', 'தமிழ்')
+  await selectLang(page, 'Speaker 2', 'தமிழ்')
 
   /* Caregiver settings lock + Theme switch ---------------------------- */
   console.log('\n== caregiver lock & theme switch ==')
@@ -307,7 +307,7 @@ try {
 
   /* Flip mode ------------------------------------------------------- */
   console.log('\n== table flip ==')
-  await page.getByRole('button', { name: /Flip the local area/i }).click()
+  await page.getByRole('button', { name: /Flip the conversation area/i }).click()
   await page.waitForFunction(() => document.querySelector('.local-flip-wrap')?.classList.contains('is-flipped'))
   check(
     'local side flips 180 degrees',
@@ -316,7 +316,7 @@ try {
   check('flip button active', (await page.locator('.flip-btn.is-active').count()) === 1)
   await page.waitForTimeout(560)
   await page.screenshot({ path: `${SHOTS}/02-phone-flipped.png` })
-  await page.getByRole('button', { name: /Flip the local area/i }).click()
+  await page.getByRole('button', { name: /Flip the conversation area/i }).click()
   await page.waitForFunction(() => !document.querySelector('.local-flip-wrap'))
 
   /* Sample conversation 1 ------------------------------------------ */
@@ -368,8 +368,8 @@ try {
 
   /* Guides ---------------------------------------------------------- */
   console.log('\n== picture guides ==')
-  await selectLang(page, 'Worker', 'ଓଡ଼ିଆ')
-  await selectLang(page, 'Local', 'தமிழ்')
+  await selectLang(page, 'Speaker 1', 'ଓଡ଼ିଆ')
+  await selectLang(page, 'Speaker 2', 'தமிழ்')
   const selectedLocal = await page.locator('.zone-local .talk-button-title').innerText()
   check('local language switches cleanly', selectedLocal.includes('தமிழ்'), selectedLocal)
   const cardsBefore = await page.locator('.chat-card').count()
@@ -458,7 +458,7 @@ try {
   await page.screenshot({ path: `${SHOTS}/06-settings.png` })
   await page.getByRole('button', { name: /Save settings/i }).click()
   await page.waitForFunction(() => !document.querySelector('.settings-panel'))
-  check('AI ready chip after save', (await page.locator('.mode-chip.ai').count()) === 1)
+  check('AI key saved and settings closed', (await page.locator('.settings-panel').count()) === 0)
   check(
     'AI key stored',
     (await page.evaluate(() => JSON.parse(localStorage.getItem('vanisetu.settings.v1') ?? '{}').apiKey)) ===
@@ -530,7 +530,6 @@ try {
     console.log('DEBUG settings:', await page.evaluate(() => localStorage.getItem('vanisetu.settings.v1')))
     console.log('DEBUG cards:', await page.locator('.chat-card').count())
     console.log('DEBUG toasts:', await page.locator('.toast').allInnerTexts().catch(() => []))
-    console.log('DEBUG chip:', await page.locator('.mode-chip').innerText().catch(() => '(none)'))
     console.log('DEBUG last card:', (await page.locator('.chat-card').last().innerHTML().catch(() => '(none)')).slice(0, 1200))
     throw error
   }
@@ -542,13 +541,15 @@ try {
   await page.getByRole('button', { name: 'Clear keys' }).click()
   await page.getByRole('button', { name: /Save settings/i }).click()
   await page.waitForFunction(() => !document.querySelector('.settings-panel'))
-  check('offline ready chip after clearing keys', (await page.locator('.mode-chip.offline').count()) === 1)
-  check('offline chip explicitly communicates Guided only', (await page.locator('.mode-chip.offline').innerText()).includes('Guided'))
+  check(
+    'cleared AI key is removed from storage',
+    !(await page.evaluate(() => JSON.parse(localStorage.getItem('vanisetu.settings.v1') ?? '{}').apiKey)),
+  )
 
   /* Clear chat + Quick Starter Chip --------------------------------- */
   console.log('\n== clear chat & quick starter ==')
-  await selectLang(page, 'Worker', 'भोजपुरी')
-  await selectLang(page, 'Local', 'தமிழ்')
+  await selectLang(page, 'Speaker 1', 'भोजपुरी')
+  await selectLang(page, 'Speaker 2', 'தமிழ்')
   await page.getByRole('button', { name: 'Clear conversation' }).click()
   await page.waitForSelector('.chat-empty')
   check('chat clears', (await page.locator('.chat-card').count()) === 0)
@@ -633,8 +634,8 @@ try {
 
   /* English <-> Telugu translation & slot preservation --------------- */
   console.log('\n== English & Telugu translator ==')
-  await selectLang(page, 'Worker', 'English')
-  await selectLang(page, 'Local', 'తెలుగు')
+  await selectLang(page, 'Speaker 1', 'English')
+  await selectLang(page, 'Speaker 2', 'తెలుగు')
   await openSettingsViaHold(page)
   const cardsBeforeEnTel = await page.locator('.chat-card').count()
   await submitTextTrial(page, 'Today daily wage is 850 rupees')
@@ -643,8 +644,8 @@ try {
   check('English to Telugu preserves 850 wage slot', enTelWage.includes('కూలి') && enTelWage.includes('850'), enTelWage)
   await page.waitForFunction(() => window.__spoken.at(-1)?.lang === 'te-IN', null, { timeout: 5000 })
   check('English to Telugu speaks aloud in te-IN', true)
-  await selectLang(page, 'Worker', 'भोजपुरी')
-  await selectLang(page, 'Local', 'தமிழ்')
+  await selectLang(page, 'Speaker 1', 'भोजपुरी')
+  await selectLang(page, 'Speaker 2', 'தமிழ்')
 
   /* Low-confidence ambiguity: Did you mean confirmation card ------- */
   console.log('\n== confirmation guard (never auto-speak guess) ==')
@@ -694,8 +695,8 @@ try {
 
   /* Hold-to-talk, both directions ---------------------------------- */
   console.log('\n== hold to talk ==')
-  await selectLang(page, 'Worker', 'भोजपुरी')
-  await selectLang(page, 'Local', 'தமிழ்')
+  await selectLang(page, 'Speaker 1', 'भोजपुरी')
+  await selectLang(page, 'Speaker 2', 'தமிழ்')
   const holdButton = async (zone) => {
     const button = page.locator(`${zone} .talk-button`)
     const box = await button.boundingBox()
