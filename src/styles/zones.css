@@ -69,17 +69,25 @@
 
 .lang-dot {
   flex: none;
-  width: 8px;
-  height: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .lang-dot.is-labour {
   background: var(--worker-fill);
+  color: var(--worker-ink);
 }
 
 .lang-dot.is-local {
   background: var(--local-fill);
+  color: var(--local-ink);
 }
 
 .lang-trigger-native {

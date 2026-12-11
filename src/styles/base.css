@@ -170,6 +170,18 @@ input {
   outline-offset: 2px;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .waveform-box {
   position: relative;
   width: 100%;
@@ -296,33 +308,6 @@ input {
   min-width: 0;
 }
 
-.mode-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink-soft);
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.mode-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--green);
-}
-
-.mode-chip.wispr .mode-dot,
-.mode-chip.ai .mode-dot {
-  background: var(--worker);
-}
-
 .header-btn {
   display: inline-flex;
   align-items: center;
@@ -361,10 +346,37 @@ input {
   color: var(--red);
 }
 
+.flip-btn .face-to-face-icon {
+  overflow: visible;
+  transform-origin: 50% 50%;
+  transition: transform 0.35s var(--ease);
+}
+
+.face-to-face-icon .ftf-person-a {
+  stroke: var(--local);
+}
+
+.face-to-face-icon .ftf-person-b {
+  stroke: var(--worker);
+}
+
+.face-to-face-icon .ftf-swap {
+  stroke: currentColor;
+  opacity: 0.72;
+}
+
+.flip-btn:hover .face-to-face-icon {
+  transform: scale(1.1);
+}
+
 .flip-btn.is-active {
   border-color: var(--worker-border);
   background: var(--worker-soft);
   color: var(--worker);
+}
+
+.flip-btn.is-active .face-to-face-icon {
+  transform: scaleX(-1);
 }
 
 .emergency-btn {

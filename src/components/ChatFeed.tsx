@@ -19,7 +19,7 @@ import {
   TriangleAlert,
   Volume2,
 } from 'lucide-react'
-import { LANGUAGES, otherSide, type LangCode, type Side } from '../data/languages'
+import { LANGUAGES, SIDE_LABEL, otherSide, type LangCode, type Side } from '../data/languages'
 import { getLocalizedReplyLabel, getQuickReplies } from '../data/replies'
 import { SCENARIO_BY_ID } from '../data/scenarios'
 import { UI_STRINGS } from '../data/uiStrings'
@@ -104,9 +104,16 @@ export function ChatFeed({
   const speakingMessage = messages.find((message) => message.id === speakingId)
   const showStatusBar = messages.length > 0 || Boolean(speakingMessage) || Boolean(demoLabel)
   const ui = UI_STRINGS[uiLang]
+  const latestMessage = messages[messages.length - 1]
+  const liveAnnouncement = latestMessage
+    ? `${SIDE_LABEL[latestMessage.side]} said: ${latestMessage.sourceText}. ${LANGUAGES[latestMessage.targetLang].native} translation: ${latestMessage.translatedText}.`
+    : ''
 
   return (
     <section className="chat-shell" aria-label="Live translated conversation">
+      <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {liveAnnouncement}
+      </span>
       {showStatusBar && (
         <div className="chat-status-bar">
           <span className="chat-count">
@@ -280,9 +287,9 @@ export function ChatFeed({
             >
               <div className="live-bubble-head">
                 <span className="live-dot" />
-                <span>{interim.side === 'labour' ? 'Worker' : 'Local'} is speaking</span>
+                <span>{SIDE_LABEL[interim.side]} is speaking</span>
               </div>
-              <p>{interim.text || 'Listening…'}</p>
+              <p aria-live="polite" aria-atomic="true">{interim.text || 'Listening…'}</p>
             </m.div>
           )}
 
@@ -290,6 +297,8 @@ export function ChatFeed({
             <m.div
               key="processing-bubble"
               className={`live-bubble bubble-${processingSide} is-processing`}
+              role="status"
+              aria-live="polite"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}

@@ -83,6 +83,37 @@ export function GuideIconView({
   return <Component size={size} strokeWidth={strokeWidth} aria-hidden="true" />
 }
 
+export function FaceToFaceIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="face-to-face-icon"
+    >
+      <g className="ftf-person ftf-person-a">
+        <circle cx="6.4" cy="7.9" r="2.2" />
+        <path d="M2.1 18.4c0-2.9 1.9-4.7 4.3-4.7s4.3 1.8 4.3 4.7" />
+      </g>
+      <g className="ftf-person ftf-person-b">
+        <circle cx="17.6" cy="7.9" r="2.2" />
+        <path d="M21.9 18.4c0-2.9-1.9-4.7-4.3-4.7s-4.3 1.8-4.3 4.7" />
+      </g>
+      <g className="ftf-swap">
+        <path d="M9.3 12.4h5.4" />
+        <path d="M9.3 12.4l1.5-1.4M9.3 12.4l1.5 1.4" />
+        <path d="M14.7 12.4l-1.5-1.4M14.7 12.4l-1.5 1.4" />
+      </g>
+    </svg>
+  )
+}
+
 export function VaniSetuLogo({ size = 36 }: { size?: number }) {
   return (
     <svg

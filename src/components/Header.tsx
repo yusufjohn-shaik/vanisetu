@@ -1,14 +1,12 @@
 import { useRef } from 'react'
-import { BookOpen, ChevronDown, Globe, LockKeyhole, Play, RotateCw, Settings, Siren, Square } from 'lucide-react'
+import { BookOpen, ChevronDown, Globe, LockKeyhole, Play, Settings, Siren, Square } from 'lucide-react'
 import { LANGUAGES, type LangCode } from '../data/languages'
 import { UI_STRINGS } from '../data/uiStrings'
-import { VaniSetuLogo } from './Icon'
+import { VaniSetuLogo, FaceToFaceIcon } from './Icon'
 import { hapticTap } from '../lib/haptics'
 
 interface HeaderProps {
   demoRunning: boolean
-  aiReady: boolean
-  wisprReady: boolean
   flipped: boolean
   uiLang: LangCode
   onToggleFlip: () => void
@@ -23,8 +21,6 @@ interface HeaderProps {
 
 export function Header({
   demoRunning,
-  aiReady,
-  wisprReady,
   flipped,
   uiLang,
   onToggleFlip,
@@ -36,8 +32,6 @@ export function Header({
   onSettingsTap,
   onOpenUiLang,
 }: HeaderProps) {
-  const statusText = wisprReady ? 'Wispr Flow' : aiReady ? 'AI Ready' : 'Guided only'
-  const statusClass = wisprReady ? 'wispr' : aiReady ? 'ai' : 'offline'
   const ui = UI_STRINGS[uiLang]
   const currentUiLang = LANGUAGES[uiLang]
   const holdTimerRef = useRef<number | null>(null)
@@ -102,22 +96,6 @@ export function Header({
       <div className="header-actions">
         <button
           type="button"
-          className={`mode-chip ${statusClass}`}
-          onClick={onSettingsTap}
-          title={
-            wisprReady
-              ? 'Wispr Flow cloud speech active'
-              : aiReady
-                ? 'Free-form AI translator active'
-                : 'Guided phrases only — hold Settings 1s to add an AI key'
-          }
-        >
-          <span className="mode-dot" />
-          <span>{statusText}</span>
-        </button>
-
-        <button
-          type="button"
           className={`header-btn simulate-btn ${demoRunning ? 'is-running' : ''}`}
           onClick={demoRunning ? onStopDemo : onSimulate}
           title={demoRunning ? 'Stop sample conversation' : 'Simulate Sample Conversation'}
@@ -146,10 +124,10 @@ export function Header({
             onToggleFlip()
           }}
           aria-pressed={flipped}
-          aria-label="Flip the local area 180 degrees for face-to-face table conversation"
+          aria-label="Flip the conversation area 180 degrees for face-to-face table conversation"
           title="Face-to-face table mode"
         >
-          <RotateCw size={16} />
+          <FaceToFaceIcon size={18} />
         </button>
 
         <button

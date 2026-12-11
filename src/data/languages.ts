@@ -188,6 +188,12 @@ export const ALL_LANGS: LangCode[] = [...LABOUR_LANGS, ...LOCAL_LANGS]
 export const isLabourLang = (code: LangCode) => LANGUAGES[code].side === 'labour'
 export const otherSide = (side: Side): Side => (side === 'labour' ? 'local' : 'labour')
 
+/** Neutral, role-agnostic labels for the two conversation sides. */
+export const SIDE_LABEL: Record<Side, string> = {
+  labour: 'Speaker 1',
+  local: 'Speaker 2',
+}
+
 /** Spoken urgently in emergency mode, in the language of the local person. */
 export const EMERGENCY_PHRASES: Record<LangCode, string> = {
   bho: 'आपातकाल! एक मजदूर के तुरंत इलाज भा सुरक्षा मदद चाही!',

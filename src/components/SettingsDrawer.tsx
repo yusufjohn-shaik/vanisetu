@@ -18,7 +18,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react'
-import { LANGUAGES, VOICE_TEST_PHRASES, type LangCode } from '../data/languages'
+import { LANGUAGES, SIDE_LABEL, VOICE_TEST_PHRASES, type LangCode } from '../data/languages'
 import { GUIDE_SCENARIOS, SCENARIOS } from '../data/scenarios'
 import { isNativeApp } from '../lib/platform'
 import { tts } from '../lib/tts'
@@ -417,8 +417,8 @@ export function SettingsDrawer({
           </div>
 
           {[
-            { lang: workerLang, role: 'Worker side' },
-            { lang: localLang, role: 'Local side' },
+            { lang: workerLang, role: `${SIDE_LABEL.labour} side` },
+            { lang: localLang, role: `${SIDE_LABEL.local} side` },
           ].map(({ lang, role }) => {
             const language = LANGUAGES[lang]
             const missingVoice = !tts.hasNativeVoice(lang)

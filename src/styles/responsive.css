@@ -3,7 +3,6 @@
 /* ------------------------------------------------------------------ */
 
 @media (max-width: 640px) {
-  .mode-chip,
   .brand-hindi,
   .guides-btn .header-btn-label {
     display: none;
@@ -157,5 +156,24 @@
   .local-flip-wrap,
   .talk-slot {
     transition-duration: 0.05s;
+  }
+}
+
+/* Comfortable touch targets on touchscreens and other coarse pointers. */
+@media (pointer: coarse) {
+  .header-btn {
+    min-height: 44px;
+  }
+
+  .icon-only-btn {
+    width: 44px;
+    min-width: 44px;
+  }
+
+  .lang-trigger,
+  .mini-action,
+  .quick-try-chip,
+  .empty-ui-lang-link {
+    min-height: 44px;
   }
 }

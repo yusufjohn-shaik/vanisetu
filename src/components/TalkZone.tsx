@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { type LangCode, type Side } from '../data/languages'
+import { SIDE_LABEL, type LangCode, type Side } from '../data/languages'
 import { LanguagePicker } from './LanguagePicker'
 import { OrganicWaveform } from './OrganicWaveform'
 import { TalkButton } from './TalkButton'
@@ -48,7 +48,7 @@ export function TalkZone({
       className={`talk-zone is-standalone zone-${side} ${listening ? 'is-listening' : ''} ${
         demoActive ? 'is-demo' : ''
       } ${disabled ? 'is-disabled' : ''}`}
-      aria-label={side === 'labour' ? 'Labourer area' : 'Local area'}
+      aria-label={`${SIDE_LABEL[side]} area`}
     >
       <div className="dock-live-strip">
         <LanguagePicker

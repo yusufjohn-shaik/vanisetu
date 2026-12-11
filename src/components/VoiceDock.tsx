@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { ArrowLeftRight } from 'lucide-react'
-import { LANGUAGES, type LangCode, type Side } from '../data/languages'
+import { LANGUAGES, SIDE_LABEL, type LangCode, type Side } from '../data/languages'
 import { EASE_OUT } from './MotionProvider'
 import { LanguagePicker } from './LanguagePicker'
 import { TalkButton } from './TalkButton'
@@ -140,7 +140,7 @@ export function VoiceDock({
             className={`talk-slot talk-zone zone-labour ${listeningSide === 'labour' ? 'is-listening is-expanded' : ''} ${
               demoSide === 'labour' ? 'is-demo is-expanded' : ''
             } ${listeningSide === 'local' || demoSide === 'local' ? 'is-collapsed' : ''}`}
-            aria-label="Labourer area"
+            aria-label={`${SIDE_LABEL.labour} area`}
           >
             <TalkButton
               side="labour"
@@ -160,7 +160,7 @@ export function VoiceDock({
             className={`talk-slot talk-zone zone-local ${listeningSide === 'local' ? 'is-listening is-expanded' : ''} ${
               demoSide === 'local' ? 'is-demo is-expanded' : ''
             } ${listeningSide === 'labour' || demoSide === 'labour' ? 'is-collapsed' : ''}`}
-            aria-label="Local area"
+            aria-label={`${SIDE_LABEL.local} area`}
           >
             <TalkButton
               side="local"

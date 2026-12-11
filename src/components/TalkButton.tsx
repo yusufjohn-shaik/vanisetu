@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import * as m from 'motion/react-m'
 import { AudioLines, Mic, Volume2 } from 'lucide-react'
-import { LANGUAGES, type LangCode, type Side } from '../data/languages'
+import { LANGUAGES, SIDE_LABEL, type LangCode, type Side } from '../data/languages'
 import { SPRING_TACTILE } from './MotionProvider'
 import { OrganicWaveform } from './OrganicWaveform'
 import { hapticTap } from '../lib/haptics'
@@ -36,7 +36,7 @@ export function TalkButton({
   const target = LANGUAGES[targetLang]
   const [haloScale, setHaloScale] = useState(1)
   const pressedRef = useRef(false)
-  const roleLabel = side === 'labour' ? 'Worker' : 'Local'
+  const roleLabel = SIDE_LABEL[side]
   const waveColor = side === 'labour' ? '#1D1404' : '#042421'
 
   useEffect(() => {

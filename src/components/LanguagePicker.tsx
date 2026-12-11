@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { ChevronDown } from 'lucide-react'
-import { LABOUR_LANGS, LOCAL_LANGS, LANGUAGES, type LangCode, type Side } from '../data/languages'
+import { LABOUR_LANGS, LOCAL_LANGS, LANGUAGES, SIDE_LABEL, type LangCode, type Side } from '../data/languages'
 import { UI_STRINGS } from '../data/uiStrings'
 import { EASE_OUT, SPRING_TACTILE } from './MotionProvider'
 import { hapticTap } from '../lib/haptics'
@@ -41,7 +41,7 @@ export function LanguagePicker({
   const primaryLangs = side === 'labour' ? LABOUR_LANGS : LOCAL_LANGS
   const secondaryLangs = side === 'labour' ? LOCAL_LANGS : LABOUR_LANGS
   const current = LANGUAGES[selectedLang]
-  const roleLabel = side === 'labour' ? 'Worker' : 'Local'
+  const roleLabel = SIDE_LABEL[side]
   const ui = UI_STRINGS[uiLang]
 
   const renderOption = (code: LangCode) => {
@@ -114,7 +114,9 @@ export function LanguagePicker({
           onToggleOpen()
         }}
       >
-        <span className={`lang-dot is-${side}`} aria-hidden="true" />
+        <span className={`lang-dot is-${side}`} aria-hidden="true">
+          {side === 'labour' ? '1' : '2'}
+        </span>
         <span className="lang-trigger-role">{roleLabel}</span>
         <span className="lang-trigger-native">{current.native}</span>
         <ChevronDown size={14} strokeWidth={2.2} aria-hidden="true" />

@@ -1055,8 +1055,6 @@ export default function App() {
     <div className={`app-shell ${flipped ? 'table-mode' : 'handheld-mode'}`}>
       <Header
         demoRunning={demoRunning}
-        aiReady={aiReady}
-        wisprReady={wisprReady}
         flipped={flipped}
         uiLang={uiLang}
         onToggleFlip={toggleFlip}
