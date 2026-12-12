@@ -9,6 +9,7 @@ import {
   LOCAL_LANGS,
   type LangCode,
 } from '../data/languages'
+import { UI_EXTRA } from '../data/uiStrings'
 import { playAlarm, stopAlarm, vibrate } from '../lib/audio'
 import { hapticNotify, hapticTap } from '../lib/haptics'
 import { tts } from '../lib/tts'
@@ -118,14 +119,24 @@ interface EmergencyOverlayProps {
   open: boolean
   workerLang: LangCode
   localLang: LangCode
+  uiLang: LangCode
   onClose: () => void
   onLangChange: (lang: LangCode) => void
 }
 
 const ENGLISH_MESSAGE = 'Emergency: a worker needs urgent medical or safety help.'
 
-export function EmergencyOverlay({ open, workerLang, localLang, onClose, onLangChange }: EmergencyOverlayProps) {
+export function EmergencyOverlay({
+  open,
+  workerLang,
+  localLang,
+  uiLang,
+  onClose,
+  onLangChange,
+}: EmergencyOverlayProps) {
   const [speaking, setSpeaking] = useState(false)
+  const [muted, setMuted] = useState(false)
+  const screenRef = useRef<HTMLDivElement | null>(null)
   const closeRef = useRef<HTMLButtonElement | null>(null)
   const localLangRef = useRef(localLang)
   const onCloseRef = useRef(onClose)
@@ -133,9 +144,11 @@ export function EmergencyOverlay({ open, workerLang, localLang, onClose, onLangC
   onCloseRef.current = onClose
   const local = LANGUAGES[localLang]
   const worker = LANGUAGES[workerLang]
+  const extra = UI_EXTRA[uiLang]
 
   const speakNow = (lang: LangCode) => {
     tts.stop()
+    setMuted(false)
     setSpeaking(true)
     void tts.speak(EMERGENCY_PHRASES[lang], lang, {
       rate: 1.04,
@@ -151,8 +164,10 @@ export function EmergencyOverlay({ open, workerLang, localLang, onClose, onLangC
       stopAlarm()
       tts.stop()
       setSpeaking(false)
+      setMuted(false)
       return
     }
+    setMuted(false)
     void hapticNotify('error')
     vibrate([120, 80, 120, 80, 220])
     playAlarm()
@@ -163,6 +178,25 @@ export function EmergencyOverlay({ open, workerLang, localLang, onClose, onLangC
         stopAlarm()
         tts.stop()
         onCloseRef.current()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const container = screenRef.current
+      if (!container) return
+      const focusables = Array.from(
+        container.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((node) => node.offsetParent !== null)
+      if (focusables.length === 0) return
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -174,6 +208,19 @@ export function EmergencyOverlay({ open, workerLang, localLang, onClose, onLangC
       tts.stop()
     }
   }, [open])
+
+  const toggleSound = () => {
+    void hapticTap('light')
+    if (muted) {
+      setMuted(false)
+      playAlarm()
+    } else {
+      stopAlarm()
+      tts.stop()
+      setSpeaking(false)
+      setMuted(true)
+    }
+  }
 
   const chooseLanguage = (lang: LangCode) => {
     void hapticTap('light')
@@ -192,6 +239,7 @@ export function EmergencyOverlay({ open, workerLang, localLang, onClose, onLangC
     <AnimatePresence>
       {open && (
         <m.div
+          ref={screenRef}
           className="emergency-screen"
           role="dialog"
           aria-modal="true"
@@ -206,7 +254,7 @@ export function EmergencyOverlay({ open, workerLang, localLang, onClose, onLangC
               <Siren size={18} />
               SOS
             </span>
-            <span className="emergency-head-title">Emergency mode · आपातकाल</span>
+            <span className="emergency-head-title">{extra.emergencyModeLabel}</span>
             <button ref={closeRef} type="button" className="emergency-close" onClick={close} aria-label="Close emergency mode">
               <X size={22} />
             </button>
@@ -218,19 +266,26 @@ export function EmergencyOverlay({ open, workerLang, localLang, onClose, onLangC
                 <TriangleAlert size={26} />
               </span>
               <div>
-                <h1 id="emergency-title">Emergency</h1>
-                <p>A worker needs urgent medical or safety help.</p>
+                <h1 id="emergency-title">{extra.emergencyTitle}</h1>
+                <p>{extra.emergencySub}</p>
               </div>
-              <span className={`emergency-speaking ${speaking ? 'on' : ''}`} role="status">
+              <button
+                type="button"
+                className={`emergency-speaking ${speaking ? 'on' : ''}`}
+                aria-pressed={!muted}
+                onClick={toggleSound}
+              >
                 <AudioLines size={15} />
-                {speaking ? 'Speaking' : 'Sound on'}
-              </span>
+                {muted ? extra.emergencySoundMuted : speaking ? extra.emergencySpeaking : extra.emergencySoundOn}
+              </button>
             </div>
 
-            <div className="emergency-message-card">
-              <span className="emergency-message-label">English</span>
-              <p>{ENGLISH_MESSAGE}</p>
-            </div>
+            {uiLang === 'eng' && (
+              <div className="emergency-message-card">
+                <span className="emergency-message-label">English</span>
+                <p>{ENGLISH_MESSAGE}</p>
+              </div>
+            )}
 
             <div className="emergency-message-card is-local" lang={local.code}>
               <span className="emergency-message-label">
@@ -241,7 +296,7 @@ export function EmergencyOverlay({ open, workerLang, localLang, onClose, onLangC
             </div>
 
             <div className="emergency-worker-line" lang={worker.code}>
-              <span>{worker.native} · worker language</span>
+              <span>{worker.native}</span>
               <p>{EMERGENCY_PHRASES[workerLang]}</p>
             </div>
 
@@ -273,7 +328,7 @@ export function EmergencyOverlay({ open, workerLang, localLang, onClose, onLangC
             <div className="emergency-controls">
               <button type="button" className="speak-again-btn" onClick={() => speakNow(localLang)}>
                 <Volume2 size={17} />
-                Speak again
+                {extra.emergencySpeakAgain}
               </button>
               <div className="emergency-langs" role="group" aria-label="Emergency language">
                 {LOCAL_LANGS.map((code) => {
@@ -293,7 +348,7 @@ export function EmergencyOverlay({ open, workerLang, localLang, onClose, onLangC
               </div>
             </div>
 
-            <p className="emergency-note">Show this screen to a supervisor, security guard, or anyone nearby.</p>
+            <p className="emergency-note">{extra.emergencyNote}</p>
           </main>
         </m.div>
       )}

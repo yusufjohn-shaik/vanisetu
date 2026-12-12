@@ -682,20 +682,25 @@
   border-radius: 10px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 13px;
-  outline: none;
+  font-size: 0.8125rem;
   transition: border-color 0.16s var(--ease);
 }
 
 .field input::placeholder,
 .trial-row input::placeholder {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .field input:focus,
 .trial-row input:focus {
   border-color: var(--local);
+}
+
+.field input:focus-visible,
+.trial-row input:focus-visible {
+  outline: 2px solid var(--local-deep);
+  outline-offset: 1px;
 }
 
 .input-wrap {
@@ -813,7 +818,11 @@
 }
 
 .voice-note {
-  font-size: 11px;
+  font-size: 0.75rem;
+  color: var(--worker-deep);
+}
+
+:root[data-theme="dark"] .voice-note {
   color: var(--worker);
 }
 
@@ -827,10 +836,14 @@
   border: 1px solid var(--local-border);
   border-radius: 9px;
   background: var(--local-soft);
-  color: var(--local);
-  font-size: 12px;
+  color: var(--local-deep);
+  font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
+}
+
+:root[data-theme="dark"] .voice-test-btn {
+  color: var(--local);
 }
 
 .voice-test-btn.is-playing {
@@ -934,10 +947,9 @@
 
 .text-trial-launcher span {
   writing-mode: vertical-rl;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 .text-trial-launcher:hover {
@@ -1003,6 +1015,7 @@
   min-width: 0;
 }
 
+.text-trial-copy h2,
 .text-trial-copy h3 {
   margin: 0;
   font-size: 15px;
@@ -1022,11 +1035,11 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 38px;
+  height: 38px;
   margin-left: auto;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--surface-raised);
   color: var(--muted);
 }
@@ -1113,15 +1126,36 @@
   margin-top: 10px;
 }
 
+@media (max-width: 899px) {
+  .text-trial-launcher {
+    top: auto;
+    bottom: calc(154px + var(--inset-bottom));
+    right: calc(10px + var(--inset-right));
+    flex-direction: row;
+    gap: 6px;
+    width: auto;
+    height: 38px;
+    padding: 0 12px;
+    border-right: 1px solid var(--line-strong);
+    border-radius: 999px;
+    transform: none;
+  }
+
+  .text-trial-launcher span {
+    writing-mode: horizontal-tb;
+    letter-spacing: 0.03em;
+  }
+
+  .text-trial-launcher.is-open {
+    transform: translateY(8px);
+  }
+}
+
 @media (max-width: 480px) {
   .text-trial-popup {
     right: calc(8px + var(--inset-right));
     width: calc(100vw - 16px);
     padding: 12px;
-  }
-
-  .text-trial-launcher {
-    width: 30px;
   }
 }
 
@@ -1249,6 +1283,10 @@
 .ai-preset-chip.is-active {
   border-color: var(--local);
   background: var(--local-soft);
+  color: var(--local-deep);
+}
+
+:root[data-theme="dark"] .ai-preset-chip.is-active {
   color: var(--local);
 }
 
@@ -1482,9 +1520,9 @@
 
 .billboard-translation {
   margin: 0;
-  font-size: clamp(28px, 6.8vw, 44px);
+  font-size: clamp(2rem, 7.5vw, 3.25rem);
   font-weight: 800;
-  line-height: 1.24;
+  line-height: 1.2;
   letter-spacing: -0.02em;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -1507,10 +1545,18 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--local);
+  color: var(--local-deep);
 }
 
 .billboard-card.card-local .billboard-phonetic span {
+  color: var(--worker-deep);
+}
+
+:root[data-theme="dark"] .billboard-phonetic span {
+  color: var(--local);
+}
+
+:root[data-theme="dark"] .billboard-card.card-local .billboard-phonetic span {
   color: var(--worker);
 }
 
@@ -2015,13 +2061,51 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 40px;
   padding: 8px 14px;
   border: 0;
   border-radius: 999px;
   background: var(--local);
   color: #ffffff;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
+}
+
+:root[data-theme="dark"] .intro-continue-btn {
+  color: var(--local-ink);
+}
+
+@media (max-width: 520px) {
+  .intro-lang-grid {
+    gap: 7px;
+    padding: 10px 12px;
+  }
+
+  .intro-lang-tile-main {
+    gap: 7px;
+    padding: 8px 6px 8px 8px;
+  }
+
+  .intro-script-chip {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+
+  .intro-lang-labels strong {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+
+  .intro-check-badge {
+    width: 17px;
+    height: 17px;
+  }
+
+  .intro-tile-speak {
+    width: 28px;
+  }
 }
 
 @media (max-width: 379px) {

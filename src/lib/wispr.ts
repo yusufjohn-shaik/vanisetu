@@ -268,6 +268,7 @@ export function startWisprRecording(): WisprRecordingHandle | null {
   let chunks: Float32Array[] = []
   let stopped = false
   let closed = false
+  let usingWorklet = false
   let resolveStop: (blob: Blob | null) => void = () => undefined
   const stoppedPromise = new Promise<Blob | null>((resolve) => {
     resolveStop = resolve
@@ -329,10 +330,10 @@ export function startWisprRecording(): WisprRecordingHandle | null {
   }
 
   const attachScriptProcessor = () => {
-    if (stopped || closed || !source || !silent) return
-    processor = context.createScriptProcessor(4096, 1, 1)
+    if (stopped || closed || !source || !silent || processor) return
+    processor = context.createScriptProcessor(2048, 1, 1)
     processor.onaudioprocess = (event) => {
-      if (stopped) return
+      if (stopped || usingWorklet) return
       const input = event.inputBuffer.getChannelData(0)
       chunks.push(new Float32Array(input))
     }
@@ -346,6 +347,10 @@ export function startWisprRecording(): WisprRecordingHandle | null {
     silent = context.createGain()
     silent.gain.value = 0
     void context.resume()
+    // Start synchronous ScriptProcessor capture immediately so the opening
+    // syllables (and short holds under CPU load) are never dropped while
+    // AudioWorklet finishes async module compilation.
+    attachScriptProcessor()
 
     if (typeof AudioWorkletNode !== 'undefined' && context.audioWorklet) {
       workletUrl = URL.createObjectURL(new Blob([WORKLET_CODE], { type: 'application/javascript' }))
@@ -356,6 +361,18 @@ export function startWisprRecording(): WisprRecordingHandle | null {
           workletNode = new AudioWorkletNode(context, 'vanisetu-pcm-processor')
           workletNode.port.onmessage = (event) => {
             if (stopped) return
+            if (!usingWorklet) {
+              usingWorklet = true
+              if (processor) {
+                processor.onaudioprocess = null
+                try {
+                  processor.disconnect()
+                } catch {
+                  // Ignore already-disconnected processor.
+                }
+                processor = null
+              }
+            }
             if (event.data instanceof Float32Array) {
               chunks.push(event.data)
             } else if (ArrayBuffer.isView(event.data)) {
@@ -367,10 +384,8 @@ export function startWisprRecording(): WisprRecordingHandle | null {
           silent.connect(context.destination)
         })
         .catch(() => {
-          attachScriptProcessor()
+          // ScriptProcessor capture is already active.
         })
-    } else {
-      attachScriptProcessor()
     }
   } catch {
     void teardown()

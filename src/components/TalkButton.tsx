@@ -156,7 +156,14 @@ export function TalkButton({
             <span className="talk-button-copy">
               <span className="talk-button-title">{language.native}</span>
               <span className="talk-button-sub">
-                {processing ? 'Working…' : `${roleLabel} · ${language.holdHint}`}
+                {processing ? (
+                  'Working…'
+                ) : (
+                  <>
+                    <span className="talk-role-prefix">{roleLabel} · </span>
+                    {language.holdHint}
+                  </>
+                )}
               </span>
             </span>
           )}

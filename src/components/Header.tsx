@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { BookOpen, ChevronDown, Globe, LockKeyhole, Play, Settings, Siren, Square } from 'lucide-react'
 import { LANGUAGES, type LangCode } from '../data/languages'
 import { UI_STRINGS } from '../data/uiStrings'
@@ -36,8 +36,10 @@ export function Header({
   const currentUiLang = LANGUAGES[uiLang]
   const holdTimerRef = useRef<number | null>(null)
   const heldOpenRef = useRef(false)
+  const [holdingSettings, setHoldingSettings] = useState(false)
 
   const clearHold = () => {
+    setHoldingSettings(false)
     if (holdTimerRef.current) {
       window.clearTimeout(holdTimerRef.current)
       holdTimerRef.current = null
@@ -47,9 +49,11 @@ export function Header({
   const startHold = () => {
     clearHold()
     heldOpenRef.current = false
+    setHoldingSettings(true)
     holdTimerRef.current = window.setTimeout(() => {
       heldOpenRef.current = true
       holdTimerRef.current = null
+      setHoldingSettings(false)
       void hapticTap('medium')
       onSettings()
     }, 780)
@@ -143,7 +147,7 @@ export function Header({
 
         <button
           type="button"
-          className="header-btn icon-only-btn settings-lock-btn"
+          className={`header-btn icon-only-btn settings-lock-btn ${holdingSettings ? 'is-holding' : ''}`}
           onPointerDown={(event) => {
             if (event.button !== 0 && event.pointerType === 'mouse') return
             startHold()

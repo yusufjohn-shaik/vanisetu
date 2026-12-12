@@ -68,14 +68,14 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 28px;
-  padding: 0 10px;
+  min-height: 34px;
+  padding: 0 11px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: transparent;
-  color: var(--muted);
+  color: var(--ink-soft);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -97,7 +97,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 4px 2px 12px;
+  padding: 4px 2px 54px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -108,13 +108,13 @@
 /* Calm, alive empty state ------------------------------------------ */
 
 .chat-empty {
-  flex: 1 0 auto;
+  flex: 0 0 auto;
+  margin: auto 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 16px 8px;
+  gap: 16px;
+  padding: 12px 8px;
   text-align: center;
 }
 
@@ -123,10 +123,11 @@
   height: 56px;
 }
 
+.empty-copy h2,
 .empty-copy h3,
 .empty-headline-native {
   margin: 0;
-  font-size: 23px;
+  font-size: 1.4375rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.24;
@@ -269,8 +270,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 11px;
+  min-height: 36px;
+  padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
@@ -289,7 +290,8 @@
 /* De-boxed Editorial Translation Cards ----------------------------- */
 
 .chat-card {
-  --card-accent: var(--worker);
+  --card-accent: var(--worker-deep);
+  --card-accent-text: var(--worker-deep);
   position: relative;
   flex: 0 0 auto;
   padding: 14px 16px 14px 18px;
@@ -301,6 +303,17 @@
 
 .chat-card.card-local {
   --card-accent: var(--local);
+  --card-accent-text: var(--local-deep);
+}
+
+:root[data-theme="dark"] .chat-card {
+  --card-accent: var(--worker);
+  --card-accent-text: var(--worker);
+}
+
+:root[data-theme="dark"] .chat-card.card-local {
+  --card-accent: var(--local);
+  --card-accent-text: var(--local);
 }
 
 .chat-card.is-speaking {
@@ -323,6 +336,28 @@
   justify-content: space-between;
   gap: 8px;
   min-width: 0;
+}
+
+.card-speaker-dot {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.card-speaker-dot.is-labour {
+  background: var(--worker-fill);
+  color: var(--worker-ink);
+}
+
+.card-speaker-dot.is-local {
+  background: var(--local-fill);
+  color: var(--local-ink);
 }
 
 .card-route {
@@ -349,10 +384,18 @@
 }
 
 .route-labour {
-  color: var(--worker);
+  color: var(--worker-deep);
 }
 
 .route-target {
+  color: var(--local-deep);
+}
+
+:root[data-theme="dark"] .route-labour {
+  color: var(--worker);
+}
+
+:root[data-theme="dark"] .route-target {
   color: var(--local);
 }
 
@@ -462,14 +505,14 @@
   align-items: center;
   gap: 5px;
   margin-top: 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
-  color: var(--card-accent);
+  color: var(--card-accent-text);
 }
 
 .said-text {
   margin: 6px 0 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.4;
   color: var(--muted);
   overflow-wrap: anywhere;
@@ -590,7 +633,7 @@
 
 .translation-text {
   margin: 8px 0 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.38;
   color: var(--ink);
@@ -599,7 +642,7 @@
 
 .phonetic-line {
   margin: 5px 0 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.4;
   color: var(--ink-soft);
   overflow-wrap: anywhere;
@@ -607,7 +650,7 @@
 
 .phonetic-label {
   font-weight: 600;
-  color: var(--card-accent);
+  color: var(--card-accent-text);
   margin-right: 6px;
 }
 
@@ -640,14 +683,19 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--worker);
+  color: var(--worker-deep);
   font-weight: 700;
   text-decoration: underline;
 }
 
 .card-api-note {
   margin: 6px 0 0;
-  font-size: 12px;
+  font-size: 0.75rem;
+  color: var(--worker-deep);
+}
+
+:root[data-theme="dark"] .card-warning button,
+:root[data-theme="dark"] .card-api-note {
   color: var(--worker);
 }
 
@@ -688,7 +736,8 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 36px;
+  min-width: 38px;
+  height: 38px;
   padding: 0 11px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -733,16 +782,19 @@
 .quick-reply-chip {
   display: inline-flex;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: 6px;
-  min-height: 32px;
-  padding: 5px 11px;
-  border-radius: 999px;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 7px 12px;
+  border-radius: 14px;
   border: 1px solid var(--local-border);
   background: var(--local-soft);
   color: var(--local-deep);
   font-size: 12px;
   font-weight: 600;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: left;
   transition: transform 0.14s var(--ease), background-color 0.15s var(--ease);
 }
 
@@ -780,7 +832,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 36px;
+  height: 38px;
   padding: 0 14px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
@@ -813,8 +865,8 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 36px;
-  min-width: 36px;
+  height: 38px;
+  min-width: 38px;
   padding: 0 10px;
   border: 1px solid transparent;
   border-radius: 999px;
@@ -902,7 +954,25 @@
   }
 }
 
+@media (min-width: 900px) {
+  .chat-scroll {
+    padding: 4px 2px 12px;
+  }
+}
+
 @media (min-width: 620px) {
+  .chat-card {
+    max-width: 92%;
+  }
+
+  .chat-card.card-labour {
+    align-self: flex-start;
+  }
+
+  .chat-card.card-local {
+    align-self: flex-end;
+  }
+
   .feedback-btn span {
     display: inline;
   }

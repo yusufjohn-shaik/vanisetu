@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { ChevronDown } from 'lucide-react'
@@ -38,6 +38,9 @@ export function LanguagePicker({
   onChange,
 }: LanguagePickerProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const [effectiveDropDown, setEffectiveDropDown] = useState(dropDown)
+  const [listMaxHeight, setListMaxHeight] = useState<number | null>(null)
   const primaryLangs = side === 'labour' ? LABOUR_LANGS : LOCAL_LANGS
   const secondaryLangs = side === 'labour' ? LOCAL_LANGS : LABOUR_LANGS
   const current = LANGUAGES[selectedLang]
@@ -82,6 +85,33 @@ export function LanguagePicker({
     )
   }
 
+  useLayoutEffect(() => {
+    if (!open) {
+      setEffectiveDropDown(dropDown)
+      setListMaxHeight(null)
+      return
+    }
+    const trigger = triggerRef.current
+    if (!trigger) return
+    const rect = trigger.getBoundingClientRect()
+    const spaceAbove = Math.max(0, rect.top - 12)
+    const spaceBelow = Math.max(0, window.innerHeight - rect.bottom - 12)
+    const isRotated = Boolean(trigger.closest('.local-flip-wrap.is-flipped'))
+    // In a 180deg-rotated wrapper, CSS top/bottom invert physically on screen.
+    const opensPhysicallyDown = isRotated ? !dropDown : dropDown
+    let nextDropDown = dropDown
+    let available = opensPhysicallyDown ? spaceBelow : spaceAbove
+    if (available < 200) {
+      const altSpace = opensPhysicallyDown ? spaceAbove : spaceBelow
+      if (altSpace > available) {
+        nextDropDown = !dropDown
+        available = altSpace
+      }
+    }
+    setEffectiveDropDown(nextDropDown)
+    setListMaxHeight(Math.max(150, Math.min(340, Math.floor(available - 56))))
+  }, [open, dropDown])
+
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event: PointerEvent) => {
@@ -103,6 +133,7 @@ export function LanguagePicker({
   return (
     <div ref={wrapRef} className={`lang-chip-wrap is-${side}`}>
       <button
+        ref={triggerRef}
         type="button"
         className="lang-trigger"
         disabled={disabled}
@@ -125,18 +156,21 @@ export function LanguagePicker({
       <AnimatePresence>
         {open && (
           <m.div
-            className={`lang-popover side-${side} align-${align} ${dropDown ? 'drop-down' : ''}`}
+            className={`lang-popover side-${side} align-${align} ${effectiveDropDown ? 'drop-down' : ''}`}
             role="listbox"
             aria-label={`${roleLabel} language`}
-            initial={{ opacity: 0, y: dropDown ? -6 : 6, scale: 0.97 }}
+            initial={{ opacity: 0, y: effectiveDropDown ? -6 : 6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: dropDown ? -4 : 4, scale: 0.97 }}
+            exit={{ opacity: 0, y: effectiveDropDown ? -4 : 4, scale: 0.97 }}
             transition={{ duration: 0.14, ease: EASE_OUT }}
           >
             <div className="lang-popover-head">
               {roleLabel} {ui.speakerSpeaksSuffix}
             </div>
-            <div className="lang-popover-list">
+            <div
+              className="lang-popover-list"
+              style={listMaxHeight ? { maxHeight: `${listMaxHeight}px` } : undefined}
+            >
               {primaryLangs.map(renderOption)}
               <div className="lang-popover-subhead">{ui.otherLanguagesLabel}</div>
               {secondaryLangs.map(renderOption)}

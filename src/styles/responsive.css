@@ -2,7 +2,7 @@
 /* Responsive tuning across 320px–desktop viewports                   */
 /* ------------------------------------------------------------------ */
 
-@media (max-width: 640px) {
+@media (max-width: 520px) {
   .brand-hindi,
   .guides-btn .header-btn-label {
     display: none;
@@ -28,15 +28,19 @@
   }
 
   .ui-lang-btn {
-    height: 30px;
-    padding: 0 7px;
+    height: 36px;
+    padding: 0 8px;
     gap: 4px;
+  }
+
+  .talk-role-prefix {
+    display: none;
   }
 }
 
 @media (max-width: 420px) {
   .app-header {
-    gap: 6px;
+    gap: 5px;
     padding-left: calc(10px + var(--inset-left));
     padding-right: calc(10px + var(--inset-right));
   }
@@ -59,10 +63,6 @@
     gap: 6px;
   }
 
-  .ui-lang-btn-tag {
-    display: none;
-  }
-
   .brand-logo {
     width: 26px;
     height: 26px;
@@ -74,16 +74,16 @@
   }
 
   .header-btn {
-    height: 44px;
-    padding: 0 8px;
+    height: 38px;
+    padding: 0 9px;
     font-size: 12px;
   }
 
   .header-actions .icon-only-btn,
   .header-actions .guides-btn,
   .simulate-btn {
-    width: 44px;
-    min-width: 44px;
+    width: 38px;
+    min-width: 38px;
     padding: 0;
   }
 
@@ -123,13 +123,23 @@
   }
 }
 
+@media (max-width: 379px) {
+  .talk-button {
+    padding: 0 8px;
+  }
+
+  .talk-button-inner {
+    gap: 7px;
+  }
+}
+
 @media (max-width: 350px) {
   .app-header .header-actions .header-btn,
   .app-header .header-actions .icon-only-btn,
   .app-header .header-actions .guides-btn,
   .app-header .header-actions .simulate-btn {
-    width: 36px;
-    min-width: 36px;
+    width: 34px;
+    min-width: 34px;
     padding: 0;
   }
 
@@ -138,26 +148,27 @@
   }
 
   .ui-lang-btn {
-    padding: 0 5px;
+    padding: 0 6px;
   }
 }
 
 @media (max-height: 680px) {
   .chat-empty {
-    gap: 12px;
-    padding: 8px;
+    gap: 10px;
+    padding: 6px 6px;
   }
 
   .empty-wave-hero {
-    height: 44px;
+    height: 40px;
   }
 
+  .empty-copy h2,
   .empty-copy h3 {
     font-size: 20px;
   }
 
   .mini-action {
-    height: 34px;
+    height: 36px;
     padding: 0 12px;
     font-size: 12px;
   }
@@ -190,14 +201,21 @@
   }
 
   .icon-only-btn {
-    width: 44px;
-    min-width: 44px;
+    min-width: 40px;
   }
 
+  .icon-btn,
   .lang-trigger,
   .mini-action,
   .quick-try-chip,
-  .empty-ui-lang-link {
+  .empty-ui-lang-link,
+  .replay-btn,
+  .show-card-btn,
+  .feedback-btn,
+  .quick-reply-chip,
+  .emergency-lang-pill,
+  .speak-again-btn,
+  .emergency-speaking {
     min-height: 44px;
   }
 }

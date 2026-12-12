@@ -398,83 +398,83 @@
 /* Playback classes ------------------------------------------------- */
 
 .intro-stage.is-playing .anim-logo {
-  animation: micBounceSettle 1200ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 60ms both;
+  animation: micBounceSettle 860ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 20ms both;
 }
 
 .intro-stage.is-playing .anim-mic-capsule {
-  animation: micCapsuleFollow 1200ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 60ms both;
+  animation: micCapsuleFollow 860ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 20ms both;
 }
 
 .intro-stage.is-playing .anim-mic-cradle {
-  animation: micCradleFlex 1200ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 60ms both;
+  animation: micCradleFlex 860ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 20ms both;
 }
 
 .intro-stage.is-playing .anim-mic-stem {
-  animation: micStemCompress 1200ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 60ms both;
+  animation: micStemCompress 860ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 20ms both;
 }
 
 .intro-stage.is-playing .anim-mic-shadow {
-  animation: micShadowBounce 1200ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 60ms both;
+  animation: micShadowBounce 860ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 20ms both;
 }
 
 .intro-stage.is-playing .anim-ripple-1 {
-  animation: bounceRipple 520ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+  animation: bounceRipple 420ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
 }
 
 .intro-stage.is-playing .anim-ripple-2 {
-  animation: bounceRipple 460ms cubic-bezier(0.22, 1, 0.36, 1) 636ms both;
+  animation: bounceRipple 380ms cubic-bezier(0.22, 1, 0.36, 1) 430ms both;
 }
 
 .intro-stage.is-playing .anim-ripple-3 {
-  animation: bounceRipple 400ms cubic-bezier(0.22, 1, 0.36, 1) 996ms both;
+  animation: bounceRipple 340ms cubic-bezier(0.22, 1, 0.36, 1) 680ms both;
 }
 
 .intro-stage.is-playing .anim-header {
-  animation: screenReveal 400ms cubic-bezier(0.16, 1, 0.3, 1) 1260ms both;
+  animation: screenReveal 340ms cubic-bezier(0.16, 1, 0.3, 1) 500ms both;
 }
 
 .intro-stage.is-playing .anim-wave-group {
-  animation: screenReveal 360ms cubic-bezier(0.16, 1, 0.3, 1) 1280ms both;
+  animation: screenReveal 320ms cubic-bezier(0.16, 1, 0.3, 1) 540ms both;
 }
 
 .intro-stage.is-playing .anim-wave-1 {
-  animation: waveBeat 900ms ease-in-out 1360ms infinite;
+  animation: waveBeat 900ms ease-in-out 620ms infinite;
 }
 
 .intro-stage.is-playing .anim-wave-2 {
-  animation: waveBeat 900ms ease-in-out 1480ms infinite;
+  animation: waveBeat 900ms ease-in-out 740ms infinite;
 }
 
 .intro-stage.is-playing .anim-wave-3 {
-  animation: waveBeat 900ms ease-in-out 1600ms infinite;
+  animation: waveBeat 900ms ease-in-out 860ms infinite;
 }
 
 .intro-stage.is-playing .anim-wave-4 {
-  animation: waveBeat 900ms ease-in-out 1720ms infinite;
+  animation: waveBeat 900ms ease-in-out 980ms infinite;
 }
 
 .intro-stage.is-playing .anim-wave-5 {
-  animation: waveBeat 900ms ease-in-out 1840ms infinite;
+  animation: waveBeat 900ms ease-in-out 1100ms infinite;
 }
 
 .intro-stage.is-playing .anim-wordmark {
-  animation: screenReveal 420ms cubic-bezier(0.16, 1, 0.3, 1) 1300ms both;
+  animation: screenReveal 360ms cubic-bezier(0.16, 1, 0.3, 1) 580ms both;
 }
 
 .intro-stage.is-playing .anim-bridge {
-  animation: bridgeDraw 380ms cubic-bezier(0.16, 1, 0.3, 1) 1360ms both;
+  animation: bridgeDraw 320ms cubic-bezier(0.16, 1, 0.3, 1) 640ms both;
 }
 
 .intro-stage.is-playing .anim-tagline {
-  animation: screenReveal 420ms cubic-bezier(0.16, 1, 0.3, 1) 1400ms both;
+  animation: screenReveal 360ms cubic-bezier(0.16, 1, 0.3, 1) 680ms both;
 }
 
 .intro-stage.is-playing .anim-actions {
-  animation: screenReveal 440ms cubic-bezier(0.16, 1, 0.3, 1) 1460ms both;
+  animation: screenReveal 380ms cubic-bezier(0.16, 1, 0.3, 1) 740ms both;
 }
 
 .intro-stage.is-playing .anim-footer {
-  animation: screenReveal 400ms cubic-bezier(0.16, 1, 0.3, 1) 1520ms both;
+  animation: screenReveal 360ms cubic-bezier(0.16, 1, 0.3, 1) 800ms both;
 }
 
 @media (max-width: 480px) {

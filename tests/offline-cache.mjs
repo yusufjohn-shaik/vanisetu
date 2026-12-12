@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 
 const passes = []
@@ -44,16 +44,20 @@ Object.defineProperty(globalThis, 'navigator', {
 const tempDir = await mkdtemp(join(tmpdir(), 'vanisetu-offline-test-'))
 const entryFile = join(tempDir, 'entry.ts')
 const outFile = join(tempDir, 'bundle.mjs')
-const rootDir = new URL('..', import.meta.url).pathname
+// `URL.pathname` keeps a leading slash on Windows and leaves backslashes in
+// the import specifier, which esbuild reads as escapes. Use the real path and
+// emit forward slashes so the generated entry resolves on every platform.
+const rootDir = fileURLToPath(new URL('..', import.meta.url))
+const importSpecifier = (relativePath) => join(rootDir, relativePath).replaceAll('\\', '/')
 
 await writeFile(
   entryFile,
   `
-  export { translate } from '${join(rootDir, 'src/lib/translate.ts')}';
-  export { loadCachedTranslation, saveCachedTranslation, clearTranslationCache } from '${join(rootDir, 'src/lib/storage.ts')}';
-  export { transcribeWithWispr, WisprApiError } from '${join(rootDir, 'src/lib/wispr.ts')}';
-  export { findBundledAudioClip } from '${join(rootDir, 'src/data/bundledAudio.ts')}';
-  export { EMERGENCY_PHRASES } from '${join(rootDir, 'src/data/languages.ts')}';
+  export { translate } from '${importSpecifier('src/lib/translate.ts')}';
+  export { loadCachedTranslation, saveCachedTranslation, clearTranslationCache } from '${importSpecifier('src/lib/storage.ts')}';
+  export { transcribeWithWispr, WisprApiError } from '${importSpecifier('src/lib/wispr.ts')}';
+  export { findBundledAudioClip } from '${importSpecifier('src/data/bundledAudio.ts')}';
+  export { EMERGENCY_PHRASES } from '${importSpecifier('src/data/languages.ts')}';
   `,
   'utf8',
 )

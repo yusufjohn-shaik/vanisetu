@@ -68,7 +68,7 @@ export function VoiceDock({
 
   return (
     <div className="voice-dock-wrap">
-      <section className="voice-dock" aria-label="Voice controls">
+      <section id="talk-dock" className="voice-dock" aria-label="Voice controls">
         <AnimatePresence mode="wait" initial={false}>
           {activeSide && activeSource && activeTarget ? (
             <m.div

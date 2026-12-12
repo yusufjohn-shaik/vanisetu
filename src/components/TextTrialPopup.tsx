@@ -82,13 +82,14 @@ export function TextTrialPopup({ open, suspended, workerLang, localLang, onOpenC
         aria-modal="false"
         aria-labelledby="text-trial-title"
         aria-hidden={!open}
+        inert={!open || undefined}
       >
         <div className="text-trial-head">
           <span className="text-trial-icon" aria-hidden="true">
             <Type size={17} />
           </span>
           <div className="text-trial-copy">
-            <h3 id="text-trial-title">Assessor text trial</h3>
+            <h2 id="text-trial-title">Assessor text trial</h2>
             <p>Type a phrase or pick a sample. The result appears in the conversation.</p>
           </div>
           <button

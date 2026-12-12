@@ -181,12 +181,12 @@ export function ChatFeed({
               ) : (
                 <button type="button" className="wispr-hero-pill is-setup" onClick={onOpenSettings}>
                   <AudioLines size={13} />
-                  <span>{aiReady ? 'Enable Wispr Flow in Settings for noisy sites' : ui.guidedOnlyLabel}</span>
+                  <span>{aiReady ? 'Offline speech · Wispr Flow optional' : 'Works offline · 11 languages'}</span>
                 </button>
               )}
-              <h3 className="empty-headline-native" lang={uiLang}>
+              <h2 className="empty-headline-native" lang={uiLang}>
                 {ui.emptyHeadline}
-              </h3>
+              </h2>
               <p className="empty-headline-sub">{ui.emptySubheadline}</p>
               <p>
                 {LANGUAGES[workerLang].native} → {LANGUAGES[localLang].native} — {ui.emptyInstructionSuffix}
@@ -393,6 +393,9 @@ function ChatCard({
 
       <div className="card-top">
         <div className="card-route">
+          <span className={`card-speaker-dot is-${message.side}`} aria-hidden="true">
+            {message.side === 'labour' ? '1' : '2'}
+          </span>
           <span className={`route-lang route-${message.side}`}>
             {source.native} <small>{source.tag}</small>
           </span>
@@ -421,7 +424,7 @@ function ChatCard({
 
       {message.rawTranscript && (
         <div className="raw-diff-line">
-          <span className="raw-diff-tag">{message.origin === 'preview' ? 'Scripted raw' : 'Raw fillers'}</span>
+          <span className="raw-diff-tag">{message.origin === 'preview' ? 'Scripted raw' : 'Auto-corrected'}</span>
           <del>{message.rawTranscript}</del>
         </div>
       )}
@@ -439,7 +442,7 @@ function ChatCard({
           <p className="confirm-guess-title">
             <TriangleAlert size={14} aria-hidden="true" />
             <span>{ui.didYouMean}</span>
-            <small>Did you mean? (Not auto-spoken)</small>
+            <small>(Not auto-spoken)</small>
           </p>
           <div className="confirm-guess-list">
             {suggestions.map((item) => (

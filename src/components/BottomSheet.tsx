@@ -28,16 +28,49 @@ export function BottomSheet({
   children,
 }: BottomSheetProps) {
   const dragControls = useDragControls()
+  const panelRef = useRef<HTMLElement | null>(null)
+  const restoreFocusRef = useRef<HTMLElement | null>(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
 
   useEffect(() => {
     if (!open) return
+    restoreFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const focusTimer = window.setTimeout(() => {
+      const panel = panelRef.current
+      if (!panel || panel.contains(document.activeElement)) return
+      panel.querySelector<HTMLElement>('.close-btn, button, input')?.focus()
+    }, 90)
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCloseRef.current()
+      if (event.key === 'Escape') {
+        onCloseRef.current()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const panel = panelRef.current
+      if (!panel) return
+      const focusables = Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((node) => node.offsetParent !== null)
+      if (focusables.length === 0) return
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.clearTimeout(focusTimer)
+      window.removeEventListener('keydown', onKey)
+      restoreFocusRef.current?.focus?.()
+    }
   }, [open])
 
   return (
@@ -52,6 +85,7 @@ export function BottomSheet({
           onMouseDown={onClose}
         >
           <m.section
+            ref={panelRef}
             className={`sheet-panel ${panelClassName}`}
             role="dialog"
             aria-modal="true"

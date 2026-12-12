@@ -20,7 +20,8 @@ const BillboardModal = lazy(() => import('./components/BillboardModal').then((m)
 const ShiftLogModal = lazy(() => import('./components/ShiftLogModal').then((m) => ({ default: m.ShiftLogModal })))
 import { LANGUAGES, type LangCode, type Side } from './data/languages'
 import { WISPR_DEMO_BEAT, type SampleConversation } from './data/samples'
-import { UI_STRINGS } from './data/uiStrings'
+import { UI_EXTRA, UI_STRINGS } from './data/uiStrings'
+import { autocorrectTranscript } from './lib/autocorrect'
 import {
   offlineTranslate,
   scenarioTranslation,
@@ -78,6 +79,8 @@ interface TalkSession {
   wisprRecorder: WisprRecordingHandle | null
   startedAt: number
   errorShown: boolean
+  recognitionError: boolean
+  wisprPrimary: boolean
 }
 
 interface DemoState {
@@ -321,13 +324,10 @@ export default function App() {
   const startTalk = async (side: Side) => {
     if (talkRef.current || processingSide || demoRunning || emergencyOpen) return
     dismissToast()
-    const canRecognize = !wisprReady && isDeviceRecognitionSupported()
+    const canRecognize = isDeviceRecognitionSupported()
     const canCapture = wisprReady || whisperReady
     if (!canRecognize && !canCapture) {
-      showToast(
-        'Live speech is not available on this device. Add a Wispr Flow key in Settings, or use the picture guides.',
-        'warning',
-      )
+      showToast(UI_EXTRA[uiLang].liveSpeechUnavailable, 'warning')
       return
     }
 
@@ -347,8 +347,11 @@ export default function App() {
       wisprRecorder: null,
       startedAt: Date.now(),
       errorShown: false,
+      // Wispr is the preferred engine when a key is set; device recognition is
+      // the silent backup if Wispr recording fails to start.
+      wisprPrimary: Boolean(wisprReady),
+      recognitionError: false,
     }
-
     if (canRecognize) {
       session.recognition = startDeviceRecognition(
         language.recognitionLocale,
@@ -384,23 +387,18 @@ export default function App() {
         setListeningSide(null)
         setInterim(null)
         void hapticNotify('error')
-        showToast('Microphone is blocked. Use the picture guides or Demo.', 'error')
+        showToast(UI_STRINGS[uiLang].micBlocked, 'error')
         return
       }
-    } else if (wisprReady) {
+    }
+
+    if (wisprReady) {
       session.wisprRecorder = startWisprRecording()
       if (!session.wisprRecorder) {
         session.recorder = startRecording()
       }
       if (!session.wisprRecorder && !session.recorder) {
-        session.recognition.cancel()
-        talkRef.current = null
-        micRequestRef.current += 1
-        setListeningSide(null)
-        setInterim(null)
-        void hapticNotify('error')
-        showToast('Could not record audio for Wispr Flow. Try the picture guides.', 'error')
-        return
+        showToast(UI_STRINGS[uiLang].wisprRecordFailed, 'warning')
       }
     } else if (whisperReady) {
       session.recorder = startRecording()
@@ -451,7 +449,9 @@ export default function App() {
     let wisprText: string | null = null
     let wisprError = ''
     let wisprAuthError = false
-    if (wisprReady) {
+    let wisprApiFailed = false
+    const hadWisprRecorder = Boolean(session.wisprRecorder || session.recorder)
+    if (wisprReady && hadWisprRecorder) {
       if (!wav) {
         wisprError = 'no audio was captured.'
       } else {
@@ -465,6 +465,7 @@ export default function App() {
           )
         } catch (error) {
           wisprAuthError = error instanceof WisprApiError && error.isAuthError
+          wisprApiFailed = true
           wisprError = error instanceof Error ? error.message : 'transcription failed.'
         }
       }
@@ -490,22 +491,52 @@ export default function App() {
 
     if (!mountedRef.current || turnSeqRef.current !== turnId) return
 
-    const transcript = (wisprText || whisperText || recognitionResult.transcript || '').trim()
+    // A Wispr auth error is critical: surface it even if device recognition
+    // produced a transcript, so the user knows their key is invalid.
+    if (wisprAuthError) {
+      setProcessingSide(null)
+      void hapticNotify('warning')
+      showToast(
+        `Wispr Flow: ${wisprError}. ${UI_STRINGS[uiLang].wisprAuthError}`,
+        'warning',
+      )
+      return
+    }
+
+    if (wisprError && !wisprText && !whisperText) {
+      setProcessingSide(null)
+      void hapticNotify('warning')
+      if (wisprApiFailed && isDeviceRecognitionSupported()) {
+        setWisprBypassed(true)
+        showToast(
+          `Wispr Flow: ${wisprError}. ${UI_STRINGS[uiLang].wisprRecordFailed}`,
+          'warning',
+        )
+      } else {
+        showToast(
+          `Wispr Flow: ${wisprError}${whisperError ? ` Speech API: ${whisperError}` : ''} ${UI_STRINGS[uiLang].noWordsHeard}`,
+          'warning',
+        )
+      }
+      return
+    }
+
+    const rawTranscript = (wisprText || whisperText || recognitionResult.transcript || '').trim()
     const duration = Date.now() - session.startedAt
 
-    if (!transcript) {
+    if (!rawTranscript) {
       setProcessingSide(null)
       if (wisprError) {
         void hapticNotify('warning')
         if (!wisprAuthError && isDeviceRecognitionSupported()) {
           setWisprBypassed(true)
           showToast(
-            `Wispr Flow: ${wisprError} Switched to Device speech backup — hold and speak again.`,
+            `Wispr Flow: ${wisprError}. ${UI_STRINGS[uiLang].wisprRecordFailed}`,
             'warning',
           )
         } else {
           showToast(
-            `Wispr Flow: ${wisprError}${whisperError ? ` Speech API: ${whisperError}` : ''} Use the picture guides if this repeats.`,
+            `Wispr Flow: ${wisprError}${whisperError ? ` Speech API: ${whisperError}` : ''} ${UI_STRINGS[uiLang].noWordsHeard}`,
             'warning',
           )
         }
@@ -513,13 +544,15 @@ export default function App() {
         void hapticNotify('warning')
         showToast(`Speech API: ${whisperError} Use the picture guides if this repeats.`, 'warning')
       } else if (duration < 450) {
-        showToast('Hold the button while you speak, then release to translate.', 'info')
+        showToast(UI_EXTRA[uiLang].holdToSpeakHint, 'info')
       } else if (!session.errorShown) {
-        showToast('No words were heard. Hold the button, speak clearly, then release.', 'warning')
+        showToast(UI_STRINGS[uiLang].noWordsHeard, 'warning')
       }
       return
     }
 
+    const corrected = autocorrectTranscript(rawTranscript)
+    const transcript = corrected.text || rawTranscript
     const targetLang = session.side === 'labour' ? localLang : workerLang
     const speechEngine: SpeechEngine = wisprText ? 'wispr' : whisperText ? 'whisper' : 'device'
     try {
@@ -530,6 +563,7 @@ export default function App() {
       const message = toMessage(result, session.side, 'voice', speechEngine, {
         durationMs,
         detectedTerms: detectedTerms.length ? detectedTerms : undefined,
+        rawTranscript: corrected.changed ? rawTranscript : undefined,
       })
       pushMessage(message)
       markOnboarded()
@@ -552,7 +586,7 @@ export default function App() {
       if (!mountedRef.current || turnSeqRef.current !== turnId) return
       setProcessingSide(null)
       void hapticNotify('error')
-      showToast('Could not translate that. Please try again or tap a picture guide.', 'error')
+      showToast(UI_EXTRA[uiLang].translateFailed, 'error')
     }
   }
 
@@ -575,9 +609,7 @@ export default function App() {
     counts[value] += 1
     saveFeedback(counts)
     showToast(
-      value === 'up'
-        ? 'Thank you — marked as understood.'
-        : 'Thank you. Try a picture guide or a simpler phrase next time.',
+      value === 'up' ? UI_EXTRA[uiLang].feedbackUp : UI_EXTRA[uiLang].feedbackDown,
       value === 'up' ? 'success' : 'info',
     )
   }
@@ -587,9 +619,23 @@ export default function App() {
     if (demoRunning) stopDemo(false)
     stopSpeaking()
     setBillboardMessage(null)
+    const previous = messages
     setMessages([])
     clearMessages()
-    showToast('Conversation cleared.', 'info')
+    showToast(
+      UI_EXTRA[uiLang].clearedToast,
+      'info',
+      previous.length > 0
+        ? {
+            label: UI_EXTRA[uiLang].undoBtn,
+            onClick: () => {
+              setMessages(previous)
+              saveMessages(previous)
+              dismissToast()
+            },
+          }
+        : undefined,
+    )
   }
 
   const openGuides = () => {
@@ -719,11 +765,13 @@ export default function App() {
     void tts.speak(prompt, workerLang)
   }
 
-  const handleTextTrial = async (text: string) => {
+  const handleTextTrial = async (rawText: string) => {
     cancelActiveTalk()
     if (demoRunning) stopDemo(false)
     const turnId = ++turnSeqRef.current
     const started = performance.now()
+    const corrected = autocorrectTranscript(rawText)
+    const text = corrected.text || rawText.trim()
     setSheet(null)
     stopSpeaking()
     setProcessingSide('labour')
@@ -735,6 +783,7 @@ export default function App() {
       const message = toMessage(result, 'labour', 'text', undefined, {
         durationMs,
         detectedTerms: detectedTerms.length ? detectedTerms : undefined,
+        rawTranscript: corrected.changed ? rawText.trim() : undefined,
       })
       pushMessage(message)
       markOnboarded()
@@ -749,7 +798,7 @@ export default function App() {
     } catch {
       if (!mountedRef.current || turnSeqRef.current !== turnId) return
       setProcessingSide(null)
-      showToast('Could not translate the text. Please try again.', 'error')
+      showToast(UI_EXTRA[uiLang].translateFailed, 'error')
     }
   }
 
@@ -1120,82 +1169,93 @@ export default function App() {
     />
   )
 
+  const anyOverlayOpen =
+    introVisible || langPickerOpen || emergencyOpen || Boolean(sheet) || Boolean(billboardMessage)
+
   return (
     <div className={`app-shell ${flipped ? 'table-mode' : 'handheld-mode'}`}>
-      <Header
-        demoRunning={demoRunning}
-        flipped={flipped}
-        uiLang={uiLang}
-        onToggleFlip={toggleFlip}
-        onSimulate={openSimulate}
-        onStopDemo={() => stopDemo()}
-        onGuides={openGuides}
-        onEmergency={openEmergency}
-        onSettings={openSettings}
-        onSettingsTap={requestSettings}
-        onOpenUiLang={openUiLangPicker}
-      />
+      <div className="app-workspace" inert={anyOverlayOpen || undefined}>
+        <a className="skip-link" href="#talk-dock">
+          {UI_EXTRA[uiLang].skipToTalk}
+        </a>
+        <h1 className="sr-only">VaniSetu — Real-time voice translator for Indian job sites</h1>
+        <Header
+          demoRunning={demoRunning}
+          flipped={flipped}
+          uiLang={uiLang}
+          onToggleFlip={toggleFlip}
+          onSimulate={openSimulate}
+          onStopDemo={() => stopDemo()}
+          onGuides={openGuides}
+          onEmergency={openEmergency}
+          onSettings={openSettings}
+          onSettingsTap={requestSettings}
+          onOpenUiLang={openUiLangPicker}
+        />
 
-      <main className="app-stage" aria-label="VaniSetu voice walkie-talkie">
-        {flipped ? (
-          <>
-            <div className="local-flip-wrap is-flipped">
+        <main className="app-stage" aria-label="VaniSetu voice walkie-talkie">
+          {flipped ? (
+            <>
+              <div className="local-flip-wrap is-flipped">
+                <TalkZone
+                  side="local"
+                  lang={localLang}
+                  targetLang={workerLang}
+                  uiLang={uiLang}
+                  flipped={flipped}
+                  listening={listeningSide === 'local'}
+                  processing={processingSide === 'local'}
+                  disabled={talkDisabled}
+                  demoActive={demoRunning && demo?.side === 'local'}
+                  interim={listeningSide === 'local' ? interim?.text ?? '' : ''}
+                  micError={micError}
+                  wisprReady={wisprReady}
+                  onLangChange={changeLocalLang}
+                  onStart={() => void startTalk('local')}
+                  onStop={() => void stopTalk()}
+                />
+              </div>
+              {chatFeed}
               <TalkZone
-                side="local"
-                lang={localLang}
-                targetLang={workerLang}
+                side="labour"
+                lang={workerLang}
+                targetLang={localLang}
                 uiLang={uiLang}
-                listening={listeningSide === 'local'}
-                processing={processingSide === 'local'}
+                flipped={flipped}
+                listening={listeningSide === 'labour'}
+                processing={processingSide === 'labour'}
                 disabled={talkDisabled}
-                demoActive={demoRunning && demo?.side === 'local'}
-                interim={listeningSide === 'local' ? interim?.text ?? '' : ''}
+                demoActive={demoRunning && demo?.side === 'labour'}
+                interim={listeningSide === 'labour' ? interim?.text ?? '' : ''}
                 micError={micError}
                 wisprReady={wisprReady}
-                onLangChange={changeLocalLang}
-                onStart={() => void startTalk('local')}
+                onLangChange={changeWorkerLang}
+                onStart={() => void startTalk('labour')}
                 onStop={() => void stopTalk()}
               />
-            </div>
-            {chatFeed}
-            <TalkZone
-              side="labour"
-              lang={workerLang}
-              targetLang={localLang}
-              uiLang={uiLang}
-              listening={listeningSide === 'labour'}
-              processing={processingSide === 'labour'}
-              disabled={talkDisabled}
-              demoActive={demoRunning && demo?.side === 'labour'}
-              interim={listeningSide === 'labour' ? interim?.text ?? '' : ''}
-              micError={micError}
-              wisprReady={wisprReady}
-              onLangChange={changeWorkerLang}
-              onStart={() => void startTalk('labour')}
-              onStop={() => void stopTalk()}
-            />
-          </>
-        ) : (
-          <>
-            {chatFeed}
-            <VoiceDock
-              workerLang={workerLang}
-              localLang={localLang}
-              uiLang={uiLang}
-              listeningSide={listeningSide}
-              processingSide={processingSide}
-              demoSide={demo?.side ?? null}
-              interim={interim}
-              disabled={talkDisabled}
-              wisprReady={wisprReady}
-              onWorkerLangChange={changeWorkerLang}
-              onLocalLangChange={changeLocalLang}
-              onStart={(side) => void startTalk(side)}
-              onStop={() => void stopTalk()}
-            />
-          </>
-        )}
-      </main>
+            </>
+          ) : (
+            <>
+              {chatFeed}
+              <VoiceDock
+                workerLang={workerLang}
+                localLang={localLang}
+                uiLang={uiLang}
+                listeningSide={listeningSide}
+                processingSide={processingSide}
+                demoSide={demo?.side ?? null}
+                interim={interim}
+                disabled={talkDisabled}
+                wisprReady={wisprReady}
+                onWorkerLangChange={changeWorkerLang}
+                onLocalLangChange={changeLocalLang}
+                onStart={(side) => void startTalk(side)}
+                onStop={() => void stopTalk()}
+              />
+            </>
+          )}
+        </main>
+      </div>
 
       <TextTrialPopup
         open={textTrialOpen}
@@ -1210,6 +1270,9 @@ export default function App() {
 
       <IntroStage
         open={introVisible}
+        uiLang={uiLang}
+        workerLang={workerLang}
+        localLang={localLang}
         suppressAutoPrompt={langPickerOpen}
         replaySignal={introReplaySignal}
         onStartSpeaking={openIntroLangPicker}
@@ -1268,6 +1331,7 @@ export default function App() {
             open={emergencyOpen}
             workerLang={workerLang}
             localLang={localLang}
+            uiLang={uiLang}
             onClose={() => setEmergencyOpen(false)}
             onLangChange={changeLocalLang}
           />

@@ -16,6 +16,9 @@ interface TalkZoneProps {
   interim: string
   micError?: string
   wisprReady?: boolean
+  /** When the whole zone is rotated 180° (table mode), invert popover direction
+   *  so it opens toward the centre of the screen instead of off the top edge. */
+  flipped?: boolean
   onLangChange: (lang: LangCode) => void
   onStart: () => void
   onStop: () => void
@@ -36,6 +39,7 @@ export function TalkZone({
   demoActive,
   interim,
   wisprReady = false,
+  flipped = false,
   onLangChange,
   onStart,
   onStop,
@@ -45,6 +49,7 @@ export function TalkZone({
 
   return (
     <section
+      id={side === 'labour' && flipped ? 'talk-dock' : undefined}
       className={`talk-zone is-standalone zone-${side} ${listening ? 'is-listening' : ''} ${
         demoActive ? 'is-demo' : ''
       } ${disabled ? 'is-disabled' : ''}`}
@@ -59,7 +64,7 @@ export function TalkZone({
           open={pickerOpen && !listening}
           disabled={disabled || listening}
           align="left"
-          dropDown={side === 'local'}
+          dropDown={side === 'local' && !flipped}
           layoutScope={`table-${side}`}
           onToggleOpen={() => setPickerOpen((cur) => !cur)}
           onClose={() => setPickerOpen(false)}

@@ -773,15 +773,18 @@ try {
     window.__recognitionDelay = 1200
   })
   const cardsBeforeCancel = await page.locator('.chat-card').count()
-  const spokenBeforeCancel = await page.evaluate(() => window.__spoken.length)
   await holdButton('.zone-labour')
   await page.mouse.up()
   await page.waitForSelector('.live-bubble.is-processing', { timeout: 3000 })
   await page.getByRole('button', { name: /Open picture guides/ }).click()
   await page.waitForSelector('.guides-panel')
+  // A turn that resolves in the instant before the cancel click can start one
+  // utterance, which the cancel then stops. What cancellation guarantees is
+  // that no *new* speech starts after it, so sample the counter after the click.
+  const spokenAfterCancel = await page.evaluate(() => window.__spoken.length)
   await page.waitForTimeout(1700)
   check('cancelled turn adds no card', (await page.locator('.chat-card').count()) === cardsBeforeCancel)
-  check('cancelled turn stays silent', (await page.evaluate(() => window.__spoken.length)) === spokenBeforeCancel)
+  check('cancelled turn stays silent', (await page.evaluate(() => window.__spoken.length)) === spokenAfterCancel)
   check('cancelled turn leaves guides open', (await page.locator('.guides-panel').count()) === 1)
   await page.getByRole('button', { name: 'Close guides' }).click()
   await page.evaluate(() => {

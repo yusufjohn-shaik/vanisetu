@@ -169,8 +169,8 @@ try {
   await page.waitForFunction(() => window.__spoken.length > 0, null, { timeout: 6000 })
   check('Wispr card is spoken in Tamil', (await page.evaluate(() => window.__spoken.at(-1)?.lang)) === 'ta-IN')
   check(
-    'device recognition was not started when Wispr is on',
-    (await page.evaluate(() => window.__recognitionStarts)) === 0,
+    'device recognition is started as backup when Wispr is on',
+    (await page.evaluate(() => window.__recognitionStarts)) >= 1,
   )
 
   /* Bharat code-switched field terms + latency ----------------------- */

@@ -8,7 +8,7 @@
   --surface-sunk: #ece6d8;
   --ink: #171512;
   --ink-soft: #4c463d;
-  --muted: #766f63;
+  --muted: #635d52;
   --line: rgba(23, 21, 18, 0.08);
   --line-strong: rgba(23, 21, 18, 0.16);
 
@@ -51,7 +51,7 @@
   --surface-sunk: #131210;
   --ink: #f6f3ec;
   --ink-soft: #cdc6b9;
-  --muted: #8f887b;
+  --muted: #9c9487;
   --line: rgba(246, 243, 236, 0.09);
   --line-strong: rgba(246, 243, 236, 0.17);
 
@@ -124,7 +124,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -166,8 +166,27 @@ input {
 }
 
 :focus-visible {
-  outline: 2px solid var(--worker);
+  outline: 2.5px solid var(--ink);
   outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: calc(8px + var(--inset-top));
+  z-index: 300;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--capsule-bg);
+  color: var(--capsule-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--shadow-float);
+}
+
+.skip-link:focus-visible {
+  left: calc(12px + var(--inset-left));
 }
 
 .sr-only {
@@ -207,6 +226,13 @@ input {
   overflow: hidden;
   background: var(--bg);
   transition: background-color 0.24s var(--ease);
+}
+
+.app-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Header: ultra-clean minimal floating bar -------------------------- */
@@ -372,6 +398,10 @@ input {
 .flip-btn.is-active {
   border-color: var(--worker-border);
   background: var(--worker-soft);
+  color: var(--worker-deep);
+}
+
+:root[data-theme="dark"] .flip-btn.is-active {
   color: var(--worker);
 }
 
@@ -380,15 +410,15 @@ input {
 }
 
 .emergency-btn {
-  border-color: var(--red);
-  background: var(--red);
+  border-color: #dc2626;
+  background: #dc2626;
   color: #fff;
   font-weight: 700;
 }
 
 .emergency-btn:hover {
-  background: var(--red-deep);
-  border-color: var(--red-deep);
+  background: #b91c1c;
+  border-color: #b91c1c;
 }
 
 .icon-only-btn {
@@ -396,6 +426,31 @@ input {
   width: 36px;
   padding: 0;
   color: var(--ink-soft);
+}
+
+.settings-lock-btn {
+  overflow: visible;
+}
+
+.settings-lock-btn.is-holding::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 2.5px solid var(--worker);
+  animation: settingsHoldRing 780ms linear forwards;
+  pointer-events: none;
+}
+
+@keyframes settingsHoldRing {
+  0% {
+    transform: scale(0.86);
+    opacity: 0.35;
+  }
+  100% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
 }
 
 .settings-lock-dot {
@@ -410,8 +465,8 @@ input {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -503,20 +558,21 @@ input {
 
 .toast-close {
   flex: none;
-  width: 26px;
-  height: 26px;
+  width: 36px;
+  height: 36px;
+  margin: -5px -6px -5px 0;
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   color: var(--capsule-muted);
 }
 
 .toast-action-btn {
   flex: none;
-  height: 26px;
-  padding: 0 10px;
+  height: 32px;
+  padding: 0 11px;
   border: 1px solid var(--worker-border);
   border-radius: 999px;
   background: var(--worker-fill);

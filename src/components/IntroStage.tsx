@@ -2,11 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, useReducedMotion } from 'motion/react'
 import * as m from 'motion/react-m'
 import { Globe, Mic, RotateCcw } from 'lucide-react'
+import { LANGUAGES, type LangCode } from '../data/languages'
+import { UI_STRINGS } from '../data/uiStrings'
 import { EASE_OUT } from './MotionProvider'
 import { hapticTap } from '../lib/haptics'
 
 interface IntroStageProps {
   open: boolean
+  uiLang: LangCode
+  workerLang: LangCode
+  localLang: LangCode
   /** Auto-open the UI language popup shortly after the bounce settles unless user interacts first. */
   suppressAutoPrompt: boolean
   /** Increment to replay the bounce from outside the stage (e.g. the language modal). */
@@ -16,16 +21,21 @@ interface IntroStageProps {
   onAutoPromptLang: () => void
 }
 
-const AUTO_LANG_POPUP_MS = 2900
+const AUTO_LANG_POPUP_MS = 2400
 
 export function IntroStage({
   open,
+  uiLang,
+  workerLang,
+  localLang,
   suppressAutoPrompt,
   replaySignal = 0,
   onStartSpeaking,
   onExploreVoices,
   onAutoPromptLang,
 }: IntroStageProps) {
+  const ui = UI_STRINGS[uiLang]
+  const pairLabel = `${LANGUAGES[workerLang].native} ⇄ ${LANGUAGES[localLang].native}`
   const prefersReducedMotion = useReducedMotion()
   const stageRef = useRef<HTMLElement | null>(null)
   const [replayingManually, setReplayingManually] = useState(false)
@@ -69,6 +79,7 @@ export function IntroStage({
         <m.div
           className="intro-fullscreen"
           aria-label="VaniSetu animated intro"
+          inert={suppressAutoPrompt || undefined}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -78,7 +89,7 @@ export function IntroStage({
             <header className="intro-header anim-header">
               <div className="intro-pill">
                 <span className="intro-pill-dot" aria-hidden="true" />
-                <span>Voice bridge</span>
+                <span>{pairLabel}</span>
               </div>
 
               <button
@@ -88,7 +99,7 @@ export function IntroStage({
                 onClick={handleReplay}
               >
                 <RotateCcw size={15} aria-hidden="true" />
-                <span>Replay intro</span>
+                <span>{ui.replayIntro}</span>
               </button>
             </header>
 
@@ -131,9 +142,13 @@ export function IntroStage({
               </div>
 
               <div className="intro-wordmark-stack">
-                <h1 className="intro-wordmark anim-wordmark">Vanisetu</h1>
+                <h1 className="intro-wordmark anim-wordmark">VaniSetu</h1>
                 <div className="intro-bridge-line anim-bridge" aria-hidden="true" />
-                <p className="intro-tagline anim-tagline">Speak naturally. Bridge every conversation in real time.</p>
+                <p className="intro-tagline anim-tagline">
+                  {uiLang === 'eng'
+                    ? 'Speak naturally. Bridge every conversation in real time.'
+                    : `${ui.emptyHeadline} — ${ui.emptySubheadline}`}
+                </p>
               </div>
 
               <div className="intro-actions anim-actions">
@@ -146,7 +161,7 @@ export function IntroStage({
                   }}
                 >
                   <Mic size={18} aria-hidden="true" />
-                  <span>Start speaking</span>
+                  <span>{uiLang === 'eng' ? 'Start speaking' : ui.continueBtn}</span>
                 </button>
 
                 <button
@@ -158,7 +173,7 @@ export function IntroStage({
                   }}
                 >
                   <Globe size={18} aria-hidden="true" />
-                  <span>Explore voices</span>
+                  <span>{uiLang === 'eng' ? 'Explore voices' : ui.changeUiLang}</span>
                 </button>
               </div>
             </section>
