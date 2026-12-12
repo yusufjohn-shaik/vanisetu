@@ -851,6 +851,55 @@
   color: var(--local-ink);
 }
 
+.voice-block {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.voice-block:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.voice-block .voice-row {
+  border-top: 0;
+  padding: 0;
+}
+
+.voice-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0 44px;
+}
+
+.voice-picker > span {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.voice-picker select {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.voice-picker-empty {
+  margin: 4px 0 0 44px;
+  color: var(--muted);
+}
+
 .voice-message {
   margin: 8px 0 0;
   padding: 8px 10px;

@@ -14,7 +14,7 @@ Hold one button and speak in **Bhojpuri, Hindi, Odia, or Bengali** — the other
 [![Scenarios](https://img.shields.io/badge/Offline%20Scenarios-40%20Built--In%20(31%20Guides)-0f766e?style=flat-square)](#-interactive-field-scenario-catalog)
 [![Wispr Flow](https://img.shields.io/badge/Speech%20AI-Wispr%20Flow%20%2B%20Device%20Fallback-171512?style=flat-square)](#-architecture--resilience-pipeline)
 [![Android](https://img.shields.io/badge/Mobile-Capacitor%208%20Android-34d399?style=flat-square)](#-launch--build-paths)
-[![Playwright](https://img.shields.io/badge/Checks-176%20Passing-15803d?style=flat-square)](#-verification--test-suite)
+[![Playwright](https://img.shields.io/badge/Checks-195%20Passing-15803d?style=flat-square)](#-verification--test-suite)
 
 [Architecture](#-architecture--resilience-pipeline) ·
 [Feature Explorer](#-interactive-feature-explorer) ·
@@ -111,6 +111,7 @@ Click any module below to inspect how it works and jump straight to its implemen
 - **Spoken Number-Word & Digit Slot Preservation**: Spoken Hindi/Hinglish/Indic number words (`"सात सौ पचास"` → `750`) and Indic digits (`०-९`, `০-৯`, etc.) are normalized in [ledger.ts](src/lib/ledger.ts) and injected into matched scenarios.
 - **Explicit Guided Mode vs Multi-Provider Free-Form AI**: When no AI key exists, VaniSetu stays on guided phrases; when configured (`OpenAI`, `Gemini`, `Groq`, or `Sarvam`), it sends recent conversation history and extracts structured pay, overtime, and safety entities.
 - **In-app Key Health Indicators**: Every Wispr / LLM / speech key field shows **No key**, **Test key**, **Working**, **Invalid key**, **Can't verify**, or **Server proxy**. Leaving the field or tapping the dot checks the provider without starting a real translation.
+- **Per-language Voice Picker**: Settings now lists every installed Indian-accent voice, ranks the best one first, and lets you pick & audition instantly — remembered per language so the right voice always speaks.
 - **Homepage Assessor Text Trial**: A right-edge popup on the home screen translates typed phrases without a microphone. Four one-tap samples use the current worker language, so judges can test pay, safety, health, and leave phrases immediately.
 
 </details>
@@ -340,7 +341,7 @@ For a from-scratch check (no `node_modules`, no `dist`): `npm ci && npm run test
 - [x] `localStorage` conversation persistence + structured Shift Ledger (spoken readout & WhatsApp share) + lazy-loaded modal code-splitting (`~46 kB` gzip main chunk)
 - [x] Localized native-script UI cues, Caregiver lock on Settings, `?demo=1` preload, guide audio previews, and 1-tap quick replies across all 11 Indian languages
 - [x] Capacitor 8 Android shell configured for `ai.vanisetu.app` / `VaniSetu` and synced via `npm run android:sync`
-- [x] 176 / 176 automated checks passing (`smoke.mjs` + `wispr.mjs` + `proxy.mjs`)
+- [x] 195 / 195 automated checks passing (`smoke.mjs` + `wispr.mjs` + `proxy.mjs` + `offline-cache.mjs`)
 - [ ] Add `WISPR_API_KEY` (server) or `VITE_WISPR_API_KEY` (`.env.local` for APK), complete the 20-sentence live benchmark table, and attach your Flow screenshot + 90s demo video before Round 3 presentation
 
 ---

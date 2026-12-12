@@ -19,7 +19,7 @@ import {
 import { LANGUAGES, SIDE_LABEL, VOICE_TEST_PHRASES, type LangCode } from '../data/languages'
 import { GUIDE_SCENARIOS, SCENARIOS } from '../data/scenarios'
 import { isNativeApp } from '../lib/platform'
-import { tts } from '../lib/tts'
+import { tts, type VoiceOption } from '../lib/tts'
 import { SITE_DICTIONARY } from '../lib/wispr'
 import { checkLlmKey, checkSpeechKey, checkWisprKey, type KeyKind } from '../lib/keycheck'
 import type { ApiSettings } from '../lib/translate'
@@ -137,6 +137,11 @@ export function SettingsDrawer({
   const nativeApp = isNativeApp()
   const [testingLang, setTestingLang] = useState<LangCode | null>(null)
   const [voiceMessage, setVoiceMessage] = useState('')
+  const [voiceOptions, setVoiceOptions] = useState<Partial<Record<LangCode, VoiceOption[]>>>({})
+  const [voicePrefs, setVoicePrefs] = useState<Partial<Record<LangCode, string>>>({
+    [workerLang]: tts.getPreferredVoiceId(workerLang),
+    [localLang]: tts.getPreferredVoiceId(localLang),
+  })
   const [keyChecks, setKeyChecks] = useState<Record<KeyKind, KeyStatus>>({
     llm: { state: 'idle' },
     speech: { state: 'idle' },
@@ -248,6 +253,11 @@ export function SettingsDrawer({
     setDraft(settings)
     draftRef.current = settings
     setVoiceMessage('')
+    setVoicePrefs({
+      [workerLang]: tts.getPreferredVoiceId(workerLang),
+      [localLang]: tts.getPreferredVoiceId(localLang),
+    })
+    void loadVoices()
     const timer = window.setTimeout(() => closeRef.current?.focus(), 120)
     return () => window.clearTimeout(timer)
     // Re-initialise the draft only when the drawer opens, never while typing.
@@ -310,6 +320,37 @@ export function SettingsDrawer({
       setTestingLang(null)
       setVoiceMessage('Speech synthesis is unavailable in this browser. Try Chrome on Android or desktop.')
     }
+  }
+
+  const loadVoices = async (): Promise<Partial<Record<LangCode, VoiceOption[]>>> => {
+    await tts.refreshVoiceList()
+    const langs = Array.from(new Set([workerLang, localLang]))
+    const entries = await Promise.all(
+      langs.map(async (code) => [code, await tts.getAvailableVoices(code)] as const),
+    )
+    const next: Partial<Record<LangCode, VoiceOption[]>> = {}
+    for (const [code, list] of entries) next[code] = list
+    setVoiceOptions(next)
+    return next
+  }
+
+  const refreshVoices = async () => {
+    setVoiceMessage('Searching installed voices…')
+    const found = await loadVoices()
+    const total = Object.values(found).reduce((sum, list) => sum + (list?.length ?? 0), 0)
+    if (total > 0) {
+      setVoiceMessage(`${total} matching voice${total === 1 ? '' : 's'} available on this device.`)
+    } else if (nativeApp) {
+      setVoiceMessage('No extra Android voices found. Add one in Android Settings → Text-to-speech output.')
+    } else {
+      setVoiceMessage('No Indian voice found in this browser. Chrome on Android or desktop has the best set.')
+    }
+  }
+
+  const chooseVoice = (lang: LangCode, id: string) => {
+    tts.setPreferredVoice(lang, id)
+    setVoicePrefs((current) => ({ ...current, [lang]: id }))
+    void testVoice(lang)
   }
 
   const worker = LANGUAGES[workerLang]
@@ -629,13 +670,7 @@ export function SettingsDrawer({
             <button
               type="button"
               className="tiny-refresh"
-              onClick={() => {
-                if (nativeApp) {
-                  setVoiceMessage('Android voices are managed in Settings → Text-to-speech output.')
-                } else {
-                  window.speechSynthesis?.getVoices()
-                }
-              }}
+              onClick={() => void refreshVoices()}
               title="Refresh voices"
             >
               <RefreshCw size={14} /> Refresh
@@ -648,39 +683,79 @@ export function SettingsDrawer({
           ].map(({ lang, role }) => {
             const language = LANGUAGES[lang]
             const missingVoice = !tts.hasNativeVoice(lang)
+            const options = voiceOptions[lang] ?? []
+            const nameCounts = new Map<string, number>()
+            for (const voice of options) nameCounts.set(voice.name, (nameCounts.get(voice.name) ?? 0) + 1)
+            const chosen = voicePrefs[lang] ?? ''
             return (
-              <div className="voice-row" key={lang}>
-                <span className="voice-script" aria-hidden="true">
-                  {language.scriptChar}
-                </span>
-                <div className="voice-copy">
-                  <span className="voice-name">
-                    {role} · {language.native} <small>{language.name}</small>
+              <div className="voice-block" key={lang}>
+                <div className="voice-row">
+                  <span className="voice-script" aria-hidden="true">
+                    {language.scriptChar}
                   </span>
-                  <span className="voice-engine">{tts.getVoiceLabel(lang)}</span>
-                  {language.speechNote && <span className="voice-note">{language.speechNote}</span>}
-                  {missingVoice && (
-                    <span className="voice-note">
-                      Tip: use Show Billboard or set SARVAM_API_KEY / TTS_API_KEY for loud audio
+                  <div className="voice-copy">
+                    <span className="voice-name">
+                      {role} · {language.native} <small>{language.name}</small>
                     </span>
-                  )}
+                    <span className="voice-engine">{tts.getVoiceLabel(lang)}</span>
+                    {language.speechNote && <span className="voice-note">{language.speechNote}</span>}
+                    {missingVoice && (
+                      <span className="voice-note">
+                        Tip: use Show Billboard or set SARVAM_API_KEY / TTS_API_KEY for loud audio
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className={`voice-test-btn ${testingLang === lang ? 'is-playing' : ''}`}
+                    onClick={() => testVoice(lang)}
+                  >
+                    {testingLang === lang ? <AudioLines size={15} /> : <Volume2 size={15} />}
+                    {testingLang === lang ? 'Playing' : 'Test'}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className={`voice-test-btn ${testingLang === lang ? 'is-playing' : ''}`}
-                  onClick={() => testVoice(lang)}
-                >
-                  {testingLang === lang ? <AudioLines size={15} /> : <Volume2 size={15} />}
-                  {testingLang === lang ? 'Playing' : 'Test'}
-                </button>
+                <label className="voice-picker">
+                  <span>Voice</span>
+                  <select
+                    value={chosen}
+                    onChange={(event) => chooseVoice(lang, event.target.value)}
+                    aria-label={`${language.name} voice`}
+                  >
+                    <option value="">Auto · best installed</option>
+                    {options.map((voice) => {
+                      const duplicate = (nameCounts.get(voice.name) ?? 0) > 1
+                      const label = [
+                        voice.name,
+                        duplicate ? voice.id : '',
+                        voice.lang,
+                        voice.recommended ? 'best' : '',
+                        voice.local ? '' : 'online',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')
+                      return (
+                        <option key={voice.id} value={voice.id}>
+                          {label}
+                        </option>
+                      )
+                    })}
+                  </select>
+                </label>
+                {options.length === 0 && (
+                  <p className="voice-note voice-picker-empty">
+                    {nativeApp
+                      ? 'No Android voice installed for this language yet.'
+                      : 'This browser exposes no voice for this language.'}
+                  </p>
+                )}
               </div>
             )
           })}
           {voiceMessage && <p className="voice-message">{voiceMessage}</p>}
           <p className="voice-tip">
             {nativeApp
-              ? 'Uses the Android system voice. Bhojpuri uses Hindi.'
-              : 'Bhojpuri is spoken with a Hindi voice. Chrome gives the best Indian voices.'}
+              ? 'Pick a voice above to hear it right away. Bhojpuri uses Hindi. More voices live in Android Settings → Text-to-speech output.'
+              : 'Pick a voice above to hear it right away. Bhojpuri is spoken with a Hindi voice. Chrome gives the best Indian voices.'}
           </p>
         </section>
 

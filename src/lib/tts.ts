@@ -11,9 +11,68 @@ export interface SpeakOptions {
   onEnd?: () => void
 }
 
+export interface VoiceOption {
+  id: string
+  name: string
+  lang: string
+  local: boolean
+  index: number
+  recommended: boolean
+}
+
+const VOICE_PREF_KEY = 'vanisetu.tts_voices.v1'
+const INDIAN_VOICE_NAME = /neerja|prabhat|swara|madhur|shruti|mohan|heera|ravi|aditi|kalpana|hemant|pallavi|valluvar|lekha|rishi|veena|kavya|ananya/i
+
+function normalizedLocale(value: string): string {
+  return value.toLowerCase().replace('_', '-')
+}
+
+function voiceId(voice: SpeechSynthesisVoice): string {
+  return voice.voiceURI || `${voice.name}|${voice.lang}`
+}
+
+function scoreVoice(lang: LangCode, voice: SpeechSynthesisVoice): number {
+  const target = normalizedLocale(LANGUAGES[lang].locale)
+  const actual = normalizedLocale(voice.lang)
+  if (actual.split('-')[0] !== target.split('-')[0]) return -1
+  const haystack = `${voice.name} ${voice.voiceURI}`
+  let score = actual === target ? 120 : 25
+  if (lang === 'eng') {
+    if (actual === 'en-in') score += 70
+    else if (actual === 'en-gb') score += 8
+    else score -= 10
+  }
+  if (/natural|neural|online|premium|enhanced/i.test(haystack)) score += 45
+  if (/google/i.test(haystack)) score += 25
+  if (/microsoft/i.test(haystack)) score += 12
+  if (INDIAN_VOICE_NAME.test(haystack)) score += 35
+  if (/network/i.test(haystack)) score += 18
+  if (/compact|espeak|pico|festival|robot/i.test(haystack)) score -= 90
+  // Prefer on-device voices so spoken output keeps working with no data.
+  if (voice.localService) score += 8
+  else score -= 4
+  return score
+}
+
+function readVoicePrefs(): Partial<Record<LangCode, string>> {
+  try {
+    const raw = localStorage.getItem(VOICE_PREF_KEY)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    return parsed as Partial<Record<LangCode, string>>
+  } catch {
+    return {}
+  }
+}
+
 class SpeechEngine {
   private readonly native = isNativeApp()
   private voices: SpeechSynthesisVoice[] = []
+  private nativeVoices: SpeechSynthesisVoice[] = []
+  private nativeVoicesLoaded = false
+  private nativeVoicesPromise: Promise<void> | null = null
+  private voicePrefs = readVoicePrefs()
   private current: SpeechSynthesisUtterance | null = null
   private currentAudio: HTMLAudioElement | null = null
   private finishCurrent: (() => void) | null = null
@@ -39,6 +98,86 @@ class SpeechEngine {
 
   configure(options: { serverTts?: boolean }): void {
     this.cloudTtsEnabled = Boolean(options.serverTts)
+    if (this.native) void this.loadNativeVoices()
+  }
+
+  private async waitForWebVoices(timeoutMs = 700): Promise<void> {
+    if (!this.supported || this.voices.length > 0) return
+    await new Promise<void>((resolve) => {
+      let settled = false
+      const finish = () => {
+        if (settled) return
+        settled = true
+        window.speechSynthesis.removeEventListener?.('voiceschanged', finish)
+        resolve()
+      }
+      window.speechSynthesis.addEventListener?.('voiceschanged', finish)
+      window.setTimeout(finish, timeoutMs)
+    })
+    this.refreshVoices()
+  }
+
+  private async loadNativeVoices(): Promise<void> {
+    if (!this.native) return
+    if (this.nativeVoicesLoaded) return
+    if (this.nativeVoicesPromise) return this.nativeVoicesPromise
+    this.nativeVoicesPromise = TextToSpeech.getSupportedVoices()
+      .then(({ voices }) => {
+        this.nativeVoices = voices as unknown as SpeechSynthesisVoice[]
+        this.nativeVoicesLoaded = true
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        this.nativeVoicesPromise = null
+      })
+    return this.nativeVoicesPromise
+  }
+
+  private rankVoices(voices: SpeechSynthesisVoice[], lang: LangCode) {
+    return voices
+      .map((voice, index) => ({ voice, index, score: scoreVoice(lang, voice) }))
+      .filter((item) => item.score >= 0)
+      .sort((a, b) => b.score - a.score || a.voice.name.localeCompare(b.voice.name))
+  }
+
+  async getAvailableVoices(lang: LangCode): Promise<VoiceOption[]> {
+    if (this.native) await this.loadNativeVoices()
+    else await this.waitForWebVoices()
+    const source = this.native ? this.nativeVoices : this.voices
+    const ranked = this.rankVoices(source, lang).slice(0, 16)
+    return ranked.map(({ voice, index }, rank) => ({
+      id: voiceId(voice),
+      name: voice.name,
+      lang: voice.lang,
+      local: voice.localService,
+      index,
+      recommended: rank === 0,
+    }))
+  }
+
+  getPreferredVoiceId(lang: LangCode): string {
+    return this.voicePrefs[lang] ?? ''
+  }
+
+  setPreferredVoice(lang: LangCode, id: string): void {
+    if (id) this.voicePrefs[lang] = id
+    else delete this.voicePrefs[lang]
+    try {
+      localStorage.setItem(VOICE_PREF_KEY, JSON.stringify(this.voicePrefs))
+    } catch {
+      // Voice choice still applies for this session.
+    }
+  }
+
+  async refreshVoiceList(): Promise<void> {
+    if (this.native) {
+      this.nativeVoicesLoaded = false
+      this.nativeVoices = []
+      await this.loadNativeVoices()
+      return
+    }
+    this.refreshVoices()
+    await this.waitForWebVoices()
   }
 
   isCloudTtsEnabled(): boolean {
@@ -57,26 +196,25 @@ class SpeechEngine {
   getVoice(lang: LangCode): SpeechSynthesisVoice | null {
     if (this.native || !this.supported) return null
     if (this.voices.length === 0) this.refreshVoices()
-    const locale = LANGUAGES[lang].locale.toLowerCase()
-    const language = locale.split('-')[0]
-    const matches = this.voices.filter((voice) => voice.lang.toLowerCase().replace('_', '-') === locale)
-    const languageMatches = this.voices.filter((voice) =>
-      voice.lang.toLowerCase().replace('_', '-').startsWith(language),
-    )
-    const preferred = (voice: SpeechSynthesisVoice) => /google|natural|online|neural|premium/i.test(voice.name)
-    return (
-      matches.find(preferred) ??
-      matches[0] ??
-      languageMatches.find(preferred) ??
-      languageMatches[0] ??
-      null
-    )
+    const selected = this.voicePrefs[lang]
+    if (selected) {
+      const chosen = this.voices.find((voice) => voiceId(voice) === selected)
+      if (chosen) return chosen
+    }
+    return this.rankVoices(this.voices, lang)[0]?.voice ?? null
   }
 
   getVoiceLabel(lang: LangCode): string {
     const locale = LANGUAGES[lang].locale
     if (this.cloudTtsEnabled) return `Neural cloud voice · ${locale}`
-    if (this.native) return `Android system voice · ${locale}`
+    if (this.native) {
+      const selected = this.voicePrefs[lang]
+      const chosen = selected
+        ? this.nativeVoices.find((voice) => voiceId(voice) === selected)
+        : this.rankVoices(this.nativeVoices, lang)[0]?.voice
+      if (chosen) return `${chosen.name} (${chosen.lang})`
+      return `Android system voice · ${locale}`
+    }
     if (!this.supported) return 'Speech not supported'
     const voice = this.getVoice(lang)
     if (!voice) return `No ${locale} voice installed (using browser default)`
@@ -159,7 +297,7 @@ class SpeechEngine {
 
     // If the browser reports loaded voices and lacks this language, prefer the bundled Opus clip directly.
     if (bundledClip && this.voices.length > 0 && !this.getVoice(lang)) {
-      const bundledOk = await this.speakBundled(bundledClip, options)
+      const bundledOk = await this.speakBundled(bundledClip, options, 2500)
       if (seq !== this.speakSeq) return false
       if (bundledOk) return true
     }
@@ -171,15 +309,28 @@ class SpeechEngine {
     return false
   }
 
-  private playAudioSrc(src: string, options: SpeakOptions, timeoutMs = 25000): Promise<boolean> {
+  private playAudioSrc(
+    src: string,
+    options: SpeakOptions,
+    timeoutMs = 25000,
+    startDeadlineMs = 0,
+  ): Promise<boolean> {
     const audio = new Audio(src)
     this.currentAudio = audio
 
     return new Promise<boolean>((resolve) => {
       let settled = false
+      let started = false
+      let startTimer: number | null = null
+      const clearStartTimer = () => {
+        if (startTimer === null) return
+        window.clearTimeout(startTimer)
+        startTimer = null
+      }
       const finish = (ok: boolean) => {
         if (settled) return
         settled = true
+        clearStartTimer()
         if (this.timer) window.clearTimeout(this.timer)
         this.timer = null
         if (this.currentAudio === audio) this.currentAudio = null
@@ -196,17 +347,34 @@ class SpeechEngine {
         }
         finish(false)
       }
-      audio.onplay = () => options.onStart?.()
+      audio.onplay = () => {
+        started = true
+        clearStartTimer()
+        options.onStart?.()
+      }
       audio.onended = () => finish(true)
       audio.onerror = () => finish(false)
       this.timer = window.setTimeout(() => finish(false), timeoutMs)
+      if (startDeadlineMs > 0) {
+        // If the clip cannot start quickly, fall back to a system voice instead of leaving silence.
+        startTimer = window.setTimeout(() => {
+          if (started) return
+          try {
+            audio.pause()
+            audio.src = ''
+          } catch {
+            // Ignore.
+          }
+          finish(false)
+        }, startDeadlineMs)
+      }
       void audio.play().catch(() => finish(false))
     })
   }
 
-  private async speakBundled(url: string, options: SpeakOptions): Promise<boolean> {
+  private async speakBundled(url: string, options: SpeakOptions, startDeadlineMs = 0): Promise<boolean> {
     this.cancelActive()
-    return this.playAudioSrc(url, options, 15000)
+    return this.playAudioSrc(url, options, 15000, startDeadlineMs)
   }
 
   private async speakCloud(text: string, lang: LangCode, options: SpeakOptions): Promise<boolean> {
@@ -236,10 +404,17 @@ class SpeechEngine {
     }
   }
 
-  private speakNative(text: string, lang: LangCode, options: SpeakOptions): Promise<boolean> {
+  private async speakNative(text: string, lang: LangCode, options: SpeakOptions): Promise<boolean> {
     this.cancelActive()
     const token = ++this.nativeToken
     const language = LANGUAGES[lang]
+    await this.loadNativeVoices()
+    if (token !== this.nativeToken) return false
+    const selected = this.voicePrefs[lang]
+    const selectedIndex = selected
+      ? this.nativeVoices.findIndex((voice) => voiceId(voice) === selected)
+      : -1
+    const voiceIndex = selectedIndex >= 0 ? selectedIndex : this.rankVoices(this.nativeVoices, lang)[0]?.index ?? -1
     let resolved = false
     let timeout: number | null = null
 
@@ -271,6 +446,7 @@ class SpeechEngine {
         pitch: options.pitch ?? 1,
         volume: options.volume ?? 1,
         category: 'ambient',
+        ...(voiceIndex >= 0 ? { voice: voiceIndex } : {}),
         // Flush any previous utterance instead of queueing behind it.
         queueStrategy: QueueStrategy.Flush,
       })

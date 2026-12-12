@@ -21,6 +21,25 @@ function check(name, condition, detail = '') {
 }
 
 const executablePath = findBrowserExecutable()
+
+/* Counts anything audible: a system voice utterance or a bundled clip. */
+async function heardCount(page) {
+  return page.evaluate(() => window.__spoken.length + window.__audioPlayed.length)
+}
+
+async function waitForHeard(page, before, timeout = 8000) {
+  await page.waitForFunction(
+    (previous) => window.__spoken.length + window.__audioPlayed.length > previous,
+    before,
+    { timeout },
+  )
+  return page.evaluate(() => {
+    const spoken = window.__spoken.at(-1) ?? null
+    const audio = window.__audioPlayed.at(-1) ?? ''
+    const clip = audio.match(/([a-z0-9]+)\.(?:opus|mp3|wav)(?:$|\?)/)?.[1] ?? ''
+    return { spoken, clip }
+  })
+}
 const browser = await chromium.launch({
   ...(executablePath ? { executablePath } : {}),
   headless: true,
@@ -386,10 +405,15 @@ try {
   await page.getByRole('tab', { name: /Health/i }).click()
   const healthCards = await page.locator('.guide-card').count()
   check('health guides present', healthCards >= 5, `count=${healthCards}`)
-  const spokenBeforePreview = await page.evaluate(() => window.__spoken.length)
+  const heardBeforePreview = await heardCount(page)
   await page.locator('.guide-preview-btn').first().click()
-  await page.waitForFunction((before) => window.__spoken.length > before, spokenBeforePreview, { timeout: 5000 })
-  check('guide preview speaks in worker language without closing sheet', (await page.locator('.guides-panel').count()) === 1 && (await page.evaluate(() => window.__spoken.at(-1)?.lang)) === 'or-IN')
+  const previewHeard = await waitForHeard(page, heardBeforePreview)
+  check(
+    'guide preview speaks Odia without closing sheet',
+    (await page.locator('.guides-panel').count()) === 1 &&
+      (previewHeard.spoken?.lang === 'or-IN' || previewHeard.clip === 'ori'),
+    JSON.stringify(previewHeard),
+  )
   await page.screenshot({ path: `${SHOTS}/04a-guides-sheet.png` })
   const spokenBeforeGuide = await page.evaluate(() => window.__spoken.length)
   await page.locator('.guide-card-main').first().click()
@@ -435,18 +459,22 @@ try {
     (await page.locator('a.dial-btn.ambulance small').innerText()).includes('Hold 1s'),
   )
   check('seven emergency languages', (await page.locator('.emergency-lang-pill').count()) === 7)
-  const emergencySpokenTelBefore = await page.evaluate(() => window.__spoken.length)
+  const emergencyTelBefore = await heardCount(page)
   await page.locator('.emergency-lang-pill').filter({ hasText: 'తెలుగు' }).click()
-  await page.waitForFunction((before) => window.__spoken.length > before, emergencySpokenTelBefore, { timeout: 5000 })
+  const emergencyTel = await waitForHeard(page, emergencyTelBefore)
   check(
     'emergency speaks Telugu',
-    (await page.evaluate(() => window.__spoken.at(-1)?.lang)) === 'te-IN',
+    emergencyTel.spoken?.lang === 'te-IN' || emergencyTel.clip === 'tel',
+    JSON.stringify(emergencyTel),
   )
-  const emergencySpokenBefore = await page.evaluate(() => window.__spoken.length)
+  const emergencyKanBefore = await heardCount(page)
   await page.locator('.emergency-lang-pill').filter({ hasText: 'ಕನ್ನಡ' }).click()
-  await page.waitForFunction((before) => window.__spoken.length > before, emergencySpokenBefore, { timeout: 5000 })
-  const emergencySpoken = await page.evaluate(() => window.__spoken.at(-1))
-  check('emergency speaks Kannada', emergencySpoken.lang === 'kn-IN', JSON.stringify(emergencySpoken))
+  const emergencyKan = await waitForHeard(page, emergencyKanBefore)
+  check(
+    'emergency speaks Kannada',
+    emergencyKan.spoken?.lang === 'kn-IN' || emergencyKan.clip === 'kan',
+    JSON.stringify(emergencyKan),
+  )
   await page.screenshot({ path: `${SHOTS}/05-emergency.png` })
   await page.getByRole('button', { name: 'Close emergency mode' }).click()
   await page.waitForFunction(() => !document.querySelector('.emergency-screen'))
@@ -465,6 +493,36 @@ try {
   await keyInput.fill('sk-test-123')
   await page.waitForTimeout(5600)
   check('settings draft survives parent re-render', (await keyInput.inputValue()) === 'sk-test-123')
+  const voiceSelects = page.locator('.voice-picker select')
+  check('settings offers a voice picker for each side', (await voiceSelects.count()) === 2)
+  const workerVoiceSelect = voiceSelects.first()
+  const workerVoiceLabels = await workerVoiceSelect.locator('option').allTextContents()
+  check(
+    'voice picker lists the installed Indian voices',
+    workerVoiceLabels.some((label) => label.includes('Google ଓଡ଼ିଆ')) && workerVoiceLabels[0].includes('Auto'),
+    workerVoiceLabels.join(' | '),
+  )
+  check(
+    'recommended voice ranks first and Auto stays default',
+    workerVoiceLabels.some((label) => label.includes('best')) && (await workerVoiceSelect.inputValue()) === '',
+    workerVoiceLabels.join(' | '),
+  )
+  const spokenBeforeAudition = await page.evaluate(() => window.__spoken.length)
+  await workerVoiceSelect.selectOption({ index: 1 })
+  await page.waitForFunction(
+    (before) => window.__spoken.length > before && Boolean(window.__spoken.at(-1)?.voice),
+    spokenBeforeAudition,
+  )
+  check(
+    'choosing a voice auditions it immediately',
+    (await page.evaluate(() => window.__spoken.at(-1)?.voice)) === 'Google ଓଡ଼ିଆ',
+    JSON.stringify(await page.evaluate(() => window.__spoken.at(-1))),
+  )
+  check(
+    'chosen voice is remembered per language',
+    (await page.evaluate(() => JSON.parse(localStorage.getItem('vanisetu.tts_voices.v1') ?? '{}').ori)) ===
+      'Google ଓଡ଼ିଆ',
+  )
   await page.screenshot({ path: `${SHOTS}/06-settings.png` })
   await page.getByRole('button', { name: /Save settings/i }).click()
   await page.waitForFunction(() => !document.querySelector('.settings-panel'))

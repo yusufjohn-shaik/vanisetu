@@ -20,6 +20,12 @@ export function findBrowserExecutable() {
 export const speechStub = () => {
   window.__spoken = []
   window.__recognitionStarts = 0
+  window.__audioPlayed = []
+  const realPlay = HTMLMediaElement.prototype.play
+  HTMLMediaElement.prototype.play = function playAudioStub() {
+    window.__audioPlayed.push(this.currentSrc || this.getAttribute('src') || '')
+    return realPlay.call(this)
+  }
 
   class StubUtterance {
     constructor(text) {
@@ -39,7 +45,12 @@ export const speechStub = () => {
     configurable: true,
     value: {
       speak(utterance) {
-        window.__spoken.push({ text: utterance.text, lang: utterance.lang, rate: utterance.rate })
+        window.__spoken.push({
+          text: utterance.text,
+          lang: utterance.lang,
+          rate: utterance.rate,
+          voice: utterance.voice?.name ?? '',
+        })
         setTimeout(() => {
           try {
             utterance.onstart?.()
@@ -58,7 +69,43 @@ export const speechStub = () => {
       cancel() {},
       pause() {},
       resume() {},
-      getVoices: () => [],
+      getVoices: () => [
+        {
+          name: 'Google हिन्दी',
+          lang: 'hi-IN',
+          localService: true,
+          default: true,
+          voiceURI: 'Google हिन्दी',
+        },
+        {
+          name: 'Google தமிழ்',
+          lang: 'ta-IN',
+          localService: false,
+          default: false,
+          voiceURI: 'Google தமிழ்',
+        },
+        {
+          name: 'Google ଓଡ଼ିଆ',
+          lang: 'or-IN',
+          localService: true,
+          default: false,
+          voiceURI: 'Google ଓଡ଼ିଆ',
+        },
+        {
+          name: 'Google ಕನ್ನಡ',
+          lang: 'kn-IN',
+          localService: true,
+          default: false,
+          voiceURI: 'Google ಕನ್ನಡ',
+        },
+        {
+          name: 'Google हिन्दी (network)',
+          lang: 'hi-IN',
+          localService: false,
+          default: false,
+          voiceURI: 'Google हिन्दी (network)',
+        },
+      ],
       addEventListener() {},
       removeEventListener() {},
     },
