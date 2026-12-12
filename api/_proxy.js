@@ -2,8 +2,14 @@ const WISPR_ENDPOINT = 'https://platform-api.wisprflow.ai/api/v1/dash/api'
 const SARVAM_TTS_ENDPOINT = 'https://api.sarvam.ai/text-to-speech'
 const RATE_WINDOW_MS = 60_000
 const RATE_LIMIT_MAX = 30
+const DAILY_WINDOW_MS = 86_400_000
+const DEFAULT_DAILY_IP_LIMIT = 300
+const DEFAULT_DAILY_GLOBAL_LIMIT = 3000
+const UPSTREAM_TIMEOUT_MS = 12_000
 
 const rateBuckets = new Map()
+const dailyIpBuckets = new Map()
+let dailyGlobalBucket = { count: 0, resetAt: Date.now() + DAILY_WINDOW_MS }
 
 const STYLE_GUIDE = `You are a warm, patient interpreter and field assistant for low-literacy workers in India.
 Translate the speaker's meaning into the listener's language, using conversation history when provided to resolve follow-up questions.
@@ -122,8 +128,71 @@ export function checkRateLimit(ip, now = Date.now(), limit = RATE_LIMIT_MAX) {
   return { allowed: true, remaining: limit - current.count, retryAfterSec: 0 }
 }
 
+function positiveIntEnv(name, fallback) {
+  const parsed = Number.parseInt(process.env[name] ?? '', 10)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
+}
+
+export function checkDailyCap(
+  ip,
+  now = Date.now(),
+  ipLimit = positiveIntEnv('PROXY_DAILY_IP_LIMIT', DEFAULT_DAILY_IP_LIMIT),
+  globalLimit = positiveIntEnv('PROXY_DAILY_GLOBAL_LIMIT', DEFAULT_DAILY_GLOBAL_LIMIT),
+) {
+  if (now >= dailyGlobalBucket.resetAt) {
+    dailyGlobalBucket = { count: 0, resetAt: now + DAILY_WINDOW_MS }
+    dailyIpBuckets.clear()
+  }
+  if (dailyGlobalBucket.count >= globalLimit) {
+    return {
+      allowed: false,
+      scope: 'global',
+      remaining: 0,
+      retryAfterSec: Math.max(1, Math.ceil((dailyGlobalBucket.resetAt - now) / 1000)),
+    }
+  }
+  if (dailyIpBuckets.size > 1000) {
+    for (const [key, entry] of dailyIpBuckets.entries()) {
+      if (now >= entry.resetAt) dailyIpBuckets.delete(key)
+    }
+  }
+  const current = dailyIpBuckets.get(ip)
+  if (!current || now >= current.resetAt) {
+    dailyIpBuckets.set(ip, { count: 1, resetAt: now + DAILY_WINDOW_MS })
+    dailyGlobalBucket.count += 1
+    return { allowed: true, scope: 'ip', remaining: ipLimit - 1, retryAfterSec: 0 }
+  }
+  if (current.count >= ipLimit) {
+    return {
+      allowed: false,
+      scope: 'ip',
+      remaining: 0,
+      retryAfterSec: Math.max(1, Math.ceil((current.resetAt - now) / 1000)),
+    }
+  }
+  current.count += 1
+  dailyGlobalBucket.count += 1
+  return { allowed: true, scope: 'ip', remaining: ipLimit - current.count, retryAfterSec: 0 }
+}
+
 export function resetRateLimitsForTest() {
   rateBuckets.clear()
+  dailyIpBuckets.clear()
+  dailyGlobalBucket = { count: 0, resetAt: Date.now() + DAILY_WINDOW_MS }
+}
+
+async function fetchWithTimeout(url, options, timeoutMs = UPSTREAM_TIMEOUT_MS) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(url, { ...options, signal: controller.signal })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function isAbortError(error) {
+  return Boolean(error && typeof error === 'object' && error.name === 'AbortError')
 }
 
 export function sendJson(res, status, payload, extraHeaders = {}) {
@@ -156,7 +225,8 @@ export async function readJsonBody(req, maxBytes) {
 }
 
 function enforceRateLimit(req, res) {
-  const status = checkRateLimit(getClientIp(req))
+  const ip = getClientIp(req)
+  const status = checkRateLimit(ip)
   if (!status.allowed) {
     sendJson(
       res,
@@ -164,6 +234,15 @@ function enforceRateLimit(req, res) {
       { error: { message: 'Too many requests. Please wait a moment and try again.' } },
       { 'Retry-After': String(status.retryAfterSec) },
     )
+    return false
+  }
+  const daily = checkDailyCap(ip)
+  if (!daily.allowed) {
+    const message =
+      daily.scope === 'global'
+        ? 'Daily server quota reached. Offline phrasebook remains active.'
+        : 'Daily device quota reached. Offline phrasebook remains active.'
+    sendJson(res, 429, { error: { message } }, { 'Retry-After': String(daily.retryAfterSec) })
     return false
   }
   return true
@@ -222,7 +301,7 @@ export async function handleWisprProxy(req, res) {
   }
 
   try {
-    const upstream = await fetch(WISPR_ENDPOINT, {
+    const upstream = await fetchWithTimeout(WISPR_ENDPOINT, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -238,8 +317,11 @@ export async function handleWisprProxy(req, res) {
       parsed = {}
     }
     sendJson(res, upstream.status, parsed)
-  } catch {
-    sendJson(res, 502, { detail: 'Could not reach Wispr Flow upstream.' })
+  } catch (error) {
+    const status = isAbortError(error) ? 504 : 502
+    sendJson(res, status, {
+      detail: status === 504 ? 'Wispr Flow upstream timed out.' : 'Could not reach Wispr Flow upstream.',
+    })
   }
 }
 
@@ -320,7 +402,7 @@ export async function handleTranslateProxy(req, res) {
     : `${cfg.llmBaseUrl.replace(/\/+$/, '')}/chat/completions`
 
   try {
-    const upstream = await fetch(endpoint, {
+    const upstream = await fetchWithTimeout(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -376,8 +458,11 @@ export async function handleTranslateProxy(req, res) {
       phonetic: typeof parsed.phonetic === 'string' ? parsed.phonetic.trim() : '',
       ...(entities ? { entities } : {}),
     })
-  } catch {
-    sendJson(res, 502, { error: { message: 'Could not reach the AI service.' } })
+  } catch (error) {
+    const status = isAbortError(error) ? 504 : 502
+    sendJson(res, status, {
+      error: { message: status === 504 ? 'AI service timed out.' : 'Could not reach the AI service.' },
+    })
   }
 }
 
@@ -425,7 +510,7 @@ export async function handleWhisperProxy(req, res) {
     form.append('response_format', 'json')
     form.append('temperature', '0')
 
-    const upstream = await fetch(endpoint, {
+    const upstream = await fetchWithTimeout(endpoint, {
       method: 'POST',
       headers: { Authorization: `Bearer ${speechKey}` },
       body: form,
@@ -436,8 +521,13 @@ export async function handleWhisperProxy(req, res) {
     }
     const data = await upstream.json()
     sendJson(res, 200, { text: typeof data?.text === 'string' ? data.text.trim() : '' })
-  } catch {
-    sendJson(res, 502, { error: { message: 'Could not reach the Whisper speech service.' } })
+  } catch (error) {
+    const status = isAbortError(error) ? 504 : 502
+    sendJson(res, status, {
+      error: {
+        message: status === 504 ? 'Whisper speech service timed out.' : 'Could not reach the Whisper speech service.',
+      },
+    })
   }
 }
 
@@ -472,7 +562,7 @@ export async function handleTtsProxy(req, res) {
 
   try {
     if (cfg.sarvamKey) {
-      const upstream = await fetch(SARVAM_TTS_ENDPOINT, {
+      const upstream = await fetchWithTimeout(SARVAM_TTS_ENDPOINT, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -504,7 +594,7 @@ export async function handleTtsProxy(req, res) {
     const endpoint = /\/audio\/speech\/?$/.test(cfg.llmBaseUrl)
       ? cfg.llmBaseUrl
       : `${cfg.llmBaseUrl.replace(/\/+$/, '')}/audio/speech`
-    const upstream = await fetch(endpoint, {
+    const upstream = await fetchWithTimeout(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -523,7 +613,12 @@ export async function handleTtsProxy(req, res) {
     }
     const audioBase64 = Buffer.from(await upstream.arrayBuffer()).toString('base64')
     sendJson(res, 200, { audioBase64, mimeType: 'audio/mpeg', provider: 'openai' })
-  } catch {
-    sendJson(res, 502, { error: { message: 'Could not reach neural TTS service.' } })
+  } catch (error) {
+    const status = isAbortError(error) ? 504 : 502
+    sendJson(res, status, {
+      error: {
+        message: status === 504 ? 'Neural TTS service timed out.' : 'Could not reach neural TTS service.',
+      },
+    })
   }
 }

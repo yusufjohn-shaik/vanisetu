@@ -1,6 +1,9 @@
 import { LANGUAGES, type LangCode } from '../data/languages'
 import { getMicrophoneStream } from './audio'
+import { isDeviceOffline } from './platform'
 import { blobToBase64, encodeWav, resampleTo16k } from './wav'
+
+const WISPR_TIMEOUT_MS = 7000
 
 /**
  * Wispr Flow Voice API.
@@ -133,9 +136,12 @@ export async function transcribeWithWispr(
   const key = apiKey.trim()
   if (!key && !useProxy) throw new WisprApiError('No Wispr Flow key saved.', 0)
   if (!wav.size) throw new WisprApiError('The recording was empty.', 0)
+  if (isDeviceOffline()) {
+    throw new WisprApiError('you appear to be offline. Switched to device speech.', 0)
+  }
 
   const controller = new AbortController()
-  const timeout = window.setTimeout(() => controller.abort(), 45000)
+  const timeout = window.setTimeout(() => controller.abort(), WISPR_TIMEOUT_MS)
 
   try {
     const audio = await blobToBase64(wav)

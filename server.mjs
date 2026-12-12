@@ -24,6 +24,8 @@ const MIME_TYPES = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
+  '.opus': 'audio/ogg; codecs=opus',
+  '.ogg': 'audio/ogg; codecs=opus',
 }
 
 async function serveStatic(pathname, res) {

@@ -10,3 +10,8 @@ export function platformName(): 'android' | 'ios' | 'web' {
   if (platform === 'android' || platform === 'ios') return platform
   return 'web'
 }
+
+/** True when the browser/WebView explicitly reports no network connection. */
+export function isDeviceOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false
+}

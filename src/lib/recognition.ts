@@ -4,8 +4,10 @@ import type { LangCode } from '../data/languages'
 import type { SpeechRecognition } from '../types/speech'
 import type { ApiSettings } from './translate'
 import { getMicrophoneStream } from './audio'
-import { isNativeApp } from './platform'
+import { isDeviceOffline, isNativeApp } from './platform'
 import { blobToBase64 } from './wav'
+
+const WHISPER_TIMEOUT_MS = 8000
 
 const ERROR_MESSAGES: Record<string, string> = {
   'not-allowed': 'Microphone permission is blocked. Allow the microphone in your browser, or use the picture guides and Simulate button.',
@@ -405,9 +407,10 @@ export async function transcribeWithWhisper(
 ): Promise<string> {
   const key = config.speechKey.trim()
   if (!key && !useServerProxy) throw new Error('No speech key saved.')
+  if (isDeviceOffline()) throw new Error('Device is offline.')
 
   const controller = new AbortController()
-  const timeout = window.setTimeout(() => controller.abort(), 30000)
+  const timeout = window.setTimeout(() => controller.abort(), WHISPER_TIMEOUT_MS)
   try {
     if (!key && useServerProxy) {
       const audio = await blobToBase64(blob)

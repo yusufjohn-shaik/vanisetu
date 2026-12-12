@@ -38,7 +38,7 @@ import {
   type RecognitionHandle,
   type RecordingHandle,
 } from './lib/recognition'
-import { isNativeApp } from './lib/platform'
+import { isDeviceOffline, isNativeApp } from './lib/platform'
 import { fetchServerCapabilities, type ServerCapabilities } from './lib/proxy'
 import {
   WisprApiError,
@@ -151,6 +151,7 @@ export default function App() {
     tts: false,
   })
   const [wisprBypassed, setWisprBypassed] = useState(false)
+  const [offline, setOffline] = useState<boolean>(isDeviceOffline)
 
   const talkRef = useRef<TalkSession | null>(null)
   const turnSeqRef = useRef(0)
@@ -165,9 +166,9 @@ export default function App() {
   const wisprProxy = !nativeApp && !settings.wisprKey.trim() && serverCaps.wispr
   const aiProxy = !nativeApp && !settings.apiKey.trim() && serverCaps.ai
   const whisperProxy = !nativeApp && !settings.speechKey.trim() && serverCaps.whisper
-  const aiReady = Boolean(settings.apiKey.trim()) || aiProxy
-  const wisprReady = (Boolean(settings.wisprKey.trim()) || wisprProxy) && !wisprBypassed
-  const whisperReady = Boolean(settings.speechKey.trim()) || whisperProxy
+  const aiReady = !offline && (Boolean(settings.apiKey.trim()) || aiProxy)
+  const wisprReady = !offline && (Boolean(settings.wisprKey.trim()) || wisprProxy) && !wisprBypassed
+  const whisperReady = !offline && (Boolean(settings.speechKey.trim()) || whisperProxy)
 
   useEffect(() => {
     document.documentElement.lang = LANGUAGES[uiLang].recognitionLocale
@@ -229,8 +230,12 @@ export default function App() {
       setSpeakingId(null)
       const target = LANGUAGES[message.targetLang]
       showToast(
-        `Could not play ${target.name} audio. Install a ${target.name} voice or enable cloud TTS on the server.`,
+        `No ${target.name} voice on this device — show the large text & phonetics card.`,
         'warning',
+        {
+          label: 'Show card',
+          onClick: () => setBillboardMessage(message),
+        },
       )
     }
     return ok
@@ -950,26 +955,74 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (nativeApp) return
+    const handleOnline = () => {
+      setOffline(false)
+      setWisprBypassed(false)
+      if (!nativeApp) {
+        void fetchServerCapabilities().then((caps) => {
+          if (!mountedRef.current) return
+          setServerCaps(caps)
+          tts.configure({ serverTts: caps.tts })
+        })
+      }
+    }
+    const handleOffline = () => setOffline(true)
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('offline', handleOffline)
+    return () => {
+      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('offline', handleOffline)
+    }
+  }, [nativeApp])
+
+  useEffect(() => {
+    if (nativeApp || offline) return
     void fetchServerCapabilities().then((caps) => {
       if (!mountedRef.current) return
       setServerCaps(caps)
       tts.configure({ serverTts: caps.tts })
     })
-  }, [nativeApp])
+  }, [nativeApp, offline])
 
   useEffect(() => {
     if (introVisible || langPickerOpen || emergencyOpen || sheet) setTextTrialOpen(false)
   }, [introVisible, langPickerOpen, emergencyOpen, sheet])
+
+  const hwPttRef = useRef({
+    startTalk,
+    stopTalk,
+    blocked: false,
+  })
+  hwPttRef.current = {
+    startTalk,
+    stopTalk,
+    blocked: Boolean(
+      introVisible || langPickerOpen || emergencyOpen || sheet || textTrialOpen || billboardMessage || demoRunning,
+    ),
+  }
+
+  useEffect(() => {
+    const onHardwarePtt = (event: Event) => {
+      const detail = (event as CustomEvent<{ action?: 'down' | 'up' }>).detail
+      if (!detail) return
+      if (detail.action === 'down') {
+        if (!hwPttRef.current.blocked && !talkRef.current) {
+          void hwPttRef.current.startTalk('labour')
+        }
+      } else if (detail.action === 'up') {
+        if (talkRef.current?.side === 'labour') {
+          void hwPttRef.current.stopTalk()
+        }
+      }
+    }
+    window.addEventListener('vanisetu:hw-ptt', onHardwarePtt)
+    return () => window.removeEventListener('vanisetu:hw-ptt', onHardwarePtt)
+  }, [])
 
   useEffect(() => {
     if (!nativeApp) return
     void SplashScreen.hide().catch(() => undefined)
   }, [nativeApp])
-
-  useEffect(() => {
-    if (introVisible || langPickerOpen || emergencyOpen || sheet) setTextTrialOpen(false)
-  }, [introVisible, langPickerOpen, emergencyOpen, sheet])
 
   useEffect(() => {
     if (!nativeApp) return

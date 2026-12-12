@@ -429,6 +429,11 @@ try {
   check('emergency headline', (await page.locator('#emergency-title').innerText()) === 'Emergency')
   check('108 ambulance link', (await page.locator('a.dial-btn.ambulance').getAttribute('href')) === 'tel:108')
   check('112 emergency link', (await page.locator('a.dial-btn.all-emergency').getAttribute('href')) === 'tel:112')
+  await page.locator('a.dial-btn.ambulance').click()
+  check(
+    'quick tap on 108 shows hold-to-call guard instead of instant dial',
+    (await page.locator('a.dial-btn.ambulance small').innerText()).includes('Hold 1s'),
+  )
   check('seven emergency languages', (await page.locator('.emergency-lang-pill').count()) === 7)
   const emergencySpokenTelBefore = await page.evaluate(() => window.__spoken.length)
   await page.locator('.emergency-lang-pill').filter({ hasText: 'తెలుగు' }).click()
@@ -531,7 +536,7 @@ try {
   await page.getByRole('button', { name: 'Open assessor text trial' }).click()
   await page.waitForSelector('.text-trial-popup.is-open')
   const trialInput = page.locator('input[aria-label="Text trial input"]')
-  await trialInput.fill('मुझे सेफ्टी हेलमेट चाहिए')
+  await trialInput.fill('मुझे सुरक्षा बेल्ट चाहिए')
   await page.waitForFunction(() => {
     const button = document.querySelector('.trial-go')
     return button instanceof HTMLButtonElement && !button.disabled
@@ -749,6 +754,18 @@ try {
   await page.waitForFunction((before) => window.__spoken.length > before, spokenBeforeLocal, { timeout: 6000 })
   check('local PTT is spoken with Hindi voice', (await page.evaluate(() => window.__spoken.at(-1)?.lang)) === 'hi-IN')
   await page.screenshot({ path: `${SHOTS}/09-ptt-cards.png` })
+
+  /* Hardware Volume-Button PTT event -------------------------------- */
+  await page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent('vanisetu:hw-ptt', { detail: { action: 'down' } }))
+  })
+  await page.waitForSelector('.zone-labour.is-listening', { timeout: 3000 })
+  check('hardware PTT down enters worker listening state', true)
+  await page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent('vanisetu:hw-ptt', { detail: { action: 'up' } }))
+  })
+  await page.waitForFunction(() => document.querySelectorAll('.chat-card').length === 3, null, { timeout: 12000 })
+  check('hardware PTT up completes worker translation turn', true)
 
   /* Cancelling a turn that is already translating ------------------ */
   console.log('\n== cancel in-flight translation ==')

@@ -1,11 +1,14 @@
 import { ALL_LANGS, LOCAL_LANGS, type LangCode } from '../data/languages'
-import type { ChatMessage } from './chat'
-import type { ApiSettings } from './translate'
+import type { GuideCategory, GuideIcon } from '../data/scenarioTypes'
+import type { ChatMessage, FieldEntities } from './chat'
+import type { ApiSettings, TranslationResult } from './translate'
 
 const SETTINGS_KEY = 'vanisetu.settings.v1'
 const PREFS_KEY = 'vanisetu.prefs.v1'
 const FEEDBACK_KEY = 'vanisetu.feedback.v1'
 const MESSAGES_KEY = 'vanisetu.messages.v1'
+const TRANSLATION_CACHE_KEY = 'vanisetu.translation_cache.v1'
+const MAX_TRANSLATION_CACHE_ENTRIES = 200
 
 const envStr = (value: string | undefined) => (typeof value === 'string' ? value.trim() : '')
 
@@ -134,6 +137,105 @@ export function saveMessages(messages: ChatMessage[]): void {
 export function clearMessages(): void {
   try {
     localStorage.removeItem(MESSAGES_KEY)
+  } catch {
+    // Ignore storage errors in private browsing mode.
+  }
+}
+
+export interface CachedTranslationEntry {
+  translatedText: string
+  phonetic: string
+  matchedScenarioId?: string
+  title?: string
+  category?: GuideCategory
+  icon?: GuideIcon
+  entities?: FieldEntities
+  cachedAt: number
+}
+
+function translationCacheKey(sourceLang: LangCode, targetLang: LangCode, sourceText: string): string {
+  const normalized = sourceText.trim().replace(/\s+/g, ' ').toLowerCase()
+  return `${sourceLang}:${targetLang}:${normalized}`
+}
+
+function readTranslationCache(): Record<string, CachedTranslationEntry> {
+  const stored = readJson<unknown>(TRANSLATION_CACHE_KEY)
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {}
+  return stored as Record<string, CachedTranslationEntry>
+}
+
+/** Look up a previously resolved AI translation so repeat phrases work offline. */
+export function loadCachedTranslation(
+  sourceLang: LangCode,
+  targetLang: LangCode,
+  sourceText: string,
+): TranslationResult | null {
+  const clean = sourceText.trim()
+  if (!clean || sourceLang === targetLang) return null
+  const cache = readTranslationCache()
+  const key = translationCacheKey(sourceLang, targetLang, clean)
+  const entry = cache[key]
+  if (!entry || typeof entry.translatedText !== 'string' || !entry.translatedText.trim()) return null
+
+  entry.cachedAt = Date.now()
+  writeJson(TRANSLATION_CACHE_KEY, cache)
+
+  return {
+    sourceText: clean,
+    translatedText: entry.translatedText,
+    phonetic: typeof entry.phonetic === 'string' ? entry.phonetic : '',
+    sourceLang,
+    targetLang,
+    confidence: 0.96,
+    engine: 'ai',
+    fromCache: true,
+    matchedScenarioId: entry.matchedScenarioId,
+    title: entry.title,
+    category: entry.category,
+    icon: entry.icon,
+    entities: entry.entities,
+  }
+}
+
+/** Persist a clean AI translation locally (bounded LRU) for offline reuse. */
+export function saveCachedTranslation(
+  sourceLang: LangCode,
+  targetLang: LangCode,
+  sourceText: string,
+  result: TranslationResult,
+): void {
+  const clean = sourceText.trim()
+  if (!clean || sourceLang === targetLang) return
+  if (!result.translatedText.trim() || result.entityWarning) return
+
+  const cache = readTranslationCache()
+  const key = translationCacheKey(sourceLang, targetLang, clean)
+  cache[key] = {
+    translatedText: result.translatedText.trim(),
+    phonetic: result.phonetic.trim(),
+    ...(result.matchedScenarioId ? { matchedScenarioId: result.matchedScenarioId } : {}),
+    ...(result.title ? { title: result.title } : {}),
+    ...(result.category ? { category: result.category } : {}),
+    ...(result.icon ? { icon: result.icon } : {}),
+    ...(result.entities ? { entities: result.entities } : {}),
+    cachedAt: Date.now(),
+  }
+
+  const keys = Object.keys(cache)
+  if (keys.length > MAX_TRANSLATION_CACHE_ENTRIES) {
+    keys
+      .sort((a, b) => (cache[a]?.cachedAt ?? 0) - (cache[b]?.cachedAt ?? 0))
+      .slice(0, keys.length - MAX_TRANSLATION_CACHE_ENTRIES)
+      .forEach((oldestKey) => {
+        delete cache[oldestKey]
+      })
+  }
+  writeJson(TRANSLATION_CACHE_KEY, cache)
+}
+
+export function clearTranslationCache(): void {
+  try {
+    localStorage.removeItem(TRANSLATION_CACHE_KEY)
   } catch {
     // Ignore storage errors in private browsing mode.
   }

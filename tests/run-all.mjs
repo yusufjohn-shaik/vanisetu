@@ -11,7 +11,7 @@ import { createAppServer } from '../server.mjs'
  */
 
 const START_PORT = Number(process.env.VANISETU_TEST_PORT ?? 4173)
-const SUITES = ['smoke.mjs', 'wispr.mjs', 'proxy.mjs']
+const SUITES = ['smoke.mjs', 'wispr.mjs', 'proxy.mjs', 'offline-cache.mjs']
 
 // The UI suites assert zero-key behaviour (Guided only + Device speech).
 // Clear any server keys inherited from the developer shell.

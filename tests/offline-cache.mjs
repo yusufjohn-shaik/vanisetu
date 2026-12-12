@@ -1,0 +1,221 @@
+import { existsSync } from 'node:fs'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { build } from 'esbuild'
+
+const passes = []
+const failures = []
+
+function check(name, condition, detail = '') {
+  if (condition) {
+    passes.push(name)
+    console.log(`  PASS  ${name}`)
+  } else {
+    failures.push(`${name}${detail ? ` — ${detail}` : ''}`)
+    console.log(`  FAIL  ${name}${detail ? ` — ${detail}` : ''}`)
+  }
+}
+
+const store = new Map()
+const mockLocalStorage = {
+  getItem: (key) => (store.has(key) ? store.get(key) : null),
+  setItem: (key, value) => store.set(key, String(value)),
+  removeItem: (key) => store.delete(key),
+  clear: () => store.clear(),
+}
+
+let onlineState = true
+globalThis.window = {
+  setTimeout: globalThis.setTimeout.bind(globalThis),
+  clearTimeout: globalThis.clearTimeout.bind(globalThis),
+}
+Object.defineProperty(globalThis, 'localStorage', { value: mockLocalStorage, configurable: true })
+Object.defineProperty(globalThis, 'navigator', {
+  value: {
+    get onLine() {
+      return onlineState
+    },
+  },
+  configurable: true,
+})
+
+const tempDir = await mkdtemp(join(tmpdir(), 'vanisetu-offline-test-'))
+const entryFile = join(tempDir, 'entry.ts')
+const outFile = join(tempDir, 'bundle.mjs')
+const rootDir = new URL('..', import.meta.url).pathname
+
+await writeFile(
+  entryFile,
+  `
+  export { translate } from '${join(rootDir, 'src/lib/translate.ts')}';
+  export { loadCachedTranslation, saveCachedTranslation, clearTranslationCache } from '${join(rootDir, 'src/lib/storage.ts')}';
+  export { transcribeWithWispr, WisprApiError } from '${join(rootDir, 'src/lib/wispr.ts')}';
+  export { findBundledAudioClip } from '${join(rootDir, 'src/data/bundledAudio.ts')}';
+  export { EMERGENCY_PHRASES } from '${join(rootDir, 'src/data/languages.ts')}';
+  `,
+  'utf8',
+)
+
+await build({
+  entryPoints: [entryFile],
+  outfile: outFile,
+  bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  define: {
+    'import.meta.env': JSON.stringify({}),
+  },
+})
+
+const mod = await import(pathToFileURL(outFile).href)
+const originalFetch = globalThis.fetch
+
+try {
+  console.log('\n== Offline fast-path & AI translation cache ==')
+  mockLocalStorage.clear()
+  onlineState = true
+
+  let fetchCount = 0
+  globalThis.fetch = async () => {
+    fetchCount += 1
+    return new Response(
+      JSON.stringify({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                translation: 'பைப் லைன் கசிவை உடனே சரி செய்யுங்கள்.',
+                phonetic: 'Pipe line kasivai udane sari seiyungal.',
+                entities: { category: 'work', topic: 'Pipe leak repair', urgency: 'urgent' },
+              }),
+            },
+          },
+        ],
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    )
+  }
+
+  const config = {
+    apiKey: 'sk-test-key',
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-4o-mini',
+    speechKey: '',
+    wisprKey: 'wsk-test-key',
+  }
+
+  const first = await mod.translate('यहाँ पाइप लाइन से पानी बह रहा है', 'bho', 'tam', config, false, [])
+  check(
+    'online translate calls AI once and returns translation',
+    fetchCount === 1 && first.engine === 'ai' && first.translatedText.includes('பைப் லைன்') && !first.fromCache,
+    JSON.stringify({ fetchCount, first }),
+  )
+
+  const repeatOnline = await mod.translate('  यहाँ   पाइप लाइन से पानी बह रहा है  ', 'bho', 'tam', config, false, [])
+  check(
+    'repeat standalone phrase hits local cache online without API call',
+    fetchCount === 1 && repeatOnline.fromCache === true && repeatOnline.translatedText === first.translatedText,
+    JSON.stringify({ fetchCount, repeatOnline }),
+  )
+
+  onlineState = false
+  const cachedOffline = await mod.translate('यहाँ पाइप लाइन से पानी बह रहा है', 'bho', 'tam', config, false, [])
+  check(
+    'offline mode returns cached AI translation with zero fetch calls',
+    fetchCount === 1 && cachedOffline.fromCache === true && cachedOffline.translatedText === first.translatedText,
+    JSON.stringify({ fetchCount, cachedOffline }),
+  )
+
+  const unseenOffline = await mod.translate('मुझे सेफ्टी हेलमेट चाहिए', 'bho', 'tam', config, false, [])
+  check(
+    'offline mode skips AI fetch on unseen phrase and runs offline matcher cleanly',
+    fetchCount === 1 && unseenOffline.engine === 'offline' && !unseenOffline.apiError && unseenOffline.matchedScenarioId,
+    JSON.stringify({ fetchCount, unseenOffline }),
+  )
+
+  let wisprErr = null
+  try {
+    await mod.transcribeWithWispr(new Blob(['RIFFdata'], { type: 'audio/wav' }), 'bho', 'wsk-test-key', false, false)
+  } catch (err) {
+    wisprErr = err
+  }
+  check(
+    'transcribeWithWispr fails fast offline with zero fetch calls',
+    fetchCount === 1 && wisprErr instanceof mod.WisprApiError && /offline/i.test(wisprErr.message),
+    String(wisprErr),
+  )
+
+  // Verify AI translation missing ₹ amount (entityWarning) is NOT cached
+  onlineState = true
+  globalThis.fetch = async () => {
+    fetchCount += 1
+    return new Response(
+      JSON.stringify({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                translation: 'இன்றைய சம்பளம் கொடுங்கள்.',
+                phonetic: 'Indraiya sambalam kodungal.',
+                entities: { category: 'pay' },
+              }),
+            },
+          },
+        ],
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    )
+  }
+  const defective = await mod.translate('मुझे 850 रुपये चाहिए', 'bho', 'tam', config, false, [])
+  const shouldNotBeCached = mod.loadCachedTranslation('bho', 'tam', 'मुझे 850 रुपये चाहिए')
+  check(
+    'AI translation with entityWarning is never cached',
+    Boolean(defective.entityWarning) && shouldNotBeCached === null,
+    JSON.stringify({ entityWarning: defective.entityWarning, shouldNotBeCached }),
+  )
+
+  // Verify bounded LRU eviction at 200 entries
+  mod.clearTranslationCache()
+  for (let i = 0; i < 205; i += 1) {
+    mod.saveCachedTranslation('bho', 'tam', `वाक्य संख्या ${i}`, {
+      sourceText: `वाक्य संख्या ${i}`,
+      translatedText: `வாக்கியம் ${i}`,
+      phonetic: `vaakkiyam ${i}`,
+      sourceLang: 'bho',
+      targetLang: 'tam',
+      confidence: 0.96,
+      engine: 'ai',
+    })
+  }
+  const rawCache = JSON.parse(mockLocalStorage.getItem('vanisetu.translation_cache.v1') ?? '{}')
+  check(
+    'translation cache evicts oldest entries past 200 limit',
+    Object.keys(rawCache).length === 200 &&
+      mod.loadCachedTranslation('bho', 'tam', 'वाक्य संख्या 0') === null &&
+      mod.loadCachedTranslation('bho', 'tam', 'वाक्य संख्या 204') !== null,
+    `size=${Object.keys(rawCache).length}`,
+  )
+
+  const emergencyTamClip = mod.findBundledAudioClip('tam', mod.EMERGENCY_PHRASES.tam)
+  const helmetHinClip = mod.findBundledAudioClip('hin', 'मुझे एक सेफ्टी हेलमेट चाहिए। मेरा वाला टूट गया है।')
+  check(
+    'bundled Opus clips exist for emergency and core phrases',
+    Boolean(emergencyTamClip) &&
+      Boolean(helmetHinClip) &&
+      existsSync(join(rootDir, 'public', emergencyTamClip.replace(/^\//, ''))) &&
+      existsSync(join(rootDir, 'public', helmetHinClip.replace(/^\//, ''))),
+    JSON.stringify({ emergencyTamClip, helmetHinClip }),
+  )
+} finally {
+  globalThis.fetch = originalFetch
+  await rm(tempDir, { recursive: true, force: true })
+}
+
+console.log(`\n${passes.length} passed, ${failures.length} failed`)
+if (failures.length) {
+  console.log('\nFailures:')
+  for (const failure of failures) console.log(` - ${failure}`)
+  process.exit(1)
+}

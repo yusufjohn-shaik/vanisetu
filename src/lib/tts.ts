@@ -1,6 +1,7 @@
 import { QueueStrategy, TextToSpeech } from '@capacitor-community/text-to-speech'
+import { findBundledAudioClip } from '../data/bundledAudio'
 import { LANGUAGES, type LangCode } from '../data/languages'
-import { isNativeApp } from './platform'
+import { isDeviceOffline, isNativeApp } from './platform'
 
 export interface SpeakOptions {
   rate?: number
@@ -19,6 +20,7 @@ class SpeechEngine {
   private timer: number | null = null
   private nativeToken = 0
   private webToken = 0
+  private speakSeq = 0
   private cloudTtsEnabled = false
   private supported =
     this.native ||
@@ -98,7 +100,7 @@ class SpeechEngine {
     this.currentAudio = null
   }
 
-  stop(): void {
+  private cancelActive(): void {
     this.stopAudioElement()
     if (this.native) {
       this.nativeToken += 1
@@ -127,21 +129,88 @@ class SpeechEngine {
     finish?.()
   }
 
+  stop(): void {
+    this.speakSeq += 1
+    this.cancelActive()
+  }
+
   async speak(text: string, lang: LangCode, options: SpeakOptions = {}): Promise<boolean> {
     if (!text.trim()) {
       options.onEnd?.()
       return false
     }
-    if (this.cloudTtsEnabled && !this.native) {
+    const seq = ++this.speakSeq
+    this.cancelActive()
+
+    if (this.cloudTtsEnabled && !this.native && !isDeviceOffline()) {
       const cloudOk = await this.speakCloud(text, lang, options)
+      if (seq !== this.speakSeq) return false
       if (cloudOk) return true
     }
-    if (this.native) return this.speakNative(text, lang, options)
-    return this.speakWeb(text, lang, options)
+
+    const bundledClip = findBundledAudioClip(lang, text)
+    if (this.native) {
+      const nativeOk = await this.speakNative(text, lang, options)
+      if (seq !== this.speakSeq) return false
+      if (nativeOk) return true
+      if (bundledClip) return this.speakBundled(bundledClip, options)
+      return false
+    }
+
+    // If the browser reports loaded voices and lacks this language, prefer the bundled Opus clip directly.
+    if (bundledClip && this.voices.length > 0 && !this.getVoice(lang)) {
+      const bundledOk = await this.speakBundled(bundledClip, options)
+      if (seq !== this.speakSeq) return false
+      if (bundledOk) return true
+    }
+
+    const webOk = await this.speakWeb(text, lang, options)
+    if (seq !== this.speakSeq) return false
+    if (webOk) return true
+    if (bundledClip) return this.speakBundled(bundledClip, options)
+    return false
+  }
+
+  private playAudioSrc(src: string, options: SpeakOptions, timeoutMs = 25000): Promise<boolean> {
+    const audio = new Audio(src)
+    this.currentAudio = audio
+
+    return new Promise<boolean>((resolve) => {
+      let settled = false
+      const finish = (ok: boolean) => {
+        if (settled) return
+        settled = true
+        if (this.timer) window.clearTimeout(this.timer)
+        this.timer = null
+        if (this.currentAudio === audio) this.currentAudio = null
+        this.finishCurrent = null
+        if (ok) options.onEnd?.()
+        resolve(ok)
+      }
+      this.finishCurrent = () => {
+        try {
+          audio.pause()
+          audio.src = ''
+        } catch {
+          // Ignore.
+        }
+        finish(false)
+      }
+      audio.onplay = () => options.onStart?.()
+      audio.onended = () => finish(true)
+      audio.onerror = () => finish(false)
+      this.timer = window.setTimeout(() => finish(false), timeoutMs)
+      void audio.play().catch(() => finish(false))
+    })
+  }
+
+  private async speakBundled(url: string, options: SpeakOptions): Promise<boolean> {
+    this.cancelActive()
+    return this.playAudioSrc(url, options, 15000)
   }
 
   private async speakCloud(text: string, lang: LangCode, options: SpeakOptions): Promise<boolean> {
-    this.stop()
+    this.cancelActive()
     const token = ++this.webToken
     const controller = new AbortController()
     const abortTimer = window.setTimeout(() => controller.abort(), 8000)
@@ -160,36 +229,7 @@ class SpeechEngine {
       if (!data.audioBase64 || token !== this.webToken) return false
 
       const mime = data.mimeType || 'audio/wav'
-      const audio = new Audio(`data:${mime};base64,${data.audioBase64}`)
-      this.currentAudio = audio
-
-      return await new Promise<boolean>((resolve) => {
-        let settled = false
-        const finish = (ok: boolean) => {
-          if (settled) return
-          settled = true
-          if (this.timer) window.clearTimeout(this.timer)
-          this.timer = null
-          if (this.currentAudio === audio) this.currentAudio = null
-          this.finishCurrent = null
-          if (ok) options.onEnd?.()
-          resolve(ok)
-        }
-        this.finishCurrent = () => {
-          try {
-            audio.pause()
-            audio.src = ''
-          } catch {
-            // Ignore.
-          }
-          finish(false)
-        }
-        audio.onplay = () => options.onStart?.()
-        audio.onended = () => finish(true)
-        audio.onerror = () => finish(false)
-        this.timer = window.setTimeout(() => finish(false), 25000)
-        void audio.play().catch(() => finish(false))
-      })
+      return await this.playAudioSrc(`data:${mime};base64,${data.audioBase64}`, options, 25000)
     } catch {
       window.clearTimeout(abortTimer)
       return false
@@ -197,7 +237,7 @@ class SpeechEngine {
   }
 
   private speakNative(text: string, lang: LangCode, options: SpeakOptions): Promise<boolean> {
-    this.stop()
+    this.cancelActive()
     const token = ++this.nativeToken
     const language = LANGUAGES[lang]
     let resolved = false
@@ -248,7 +288,7 @@ class SpeechEngine {
       options.onEnd?.()
       return false
     }
-    this.stop()
+    this.cancelActive()
     const token = ++this.webToken
     await new Promise((resolve) => window.setTimeout(resolve, 45))
     if (token !== this.webToken) {

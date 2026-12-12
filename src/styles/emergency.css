@@ -203,6 +203,8 @@
 }
 
 .dial-btn {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -214,6 +216,23 @@
   color: #991b1b;
   text-decoration: none;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dial-hold-fill {
+  position: absolute;
+  inset: 0;
+  background: rgba(220, 38, 38, 0.16);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.dial-icon,
+.dial-copy,
+.dial-call {
+  position: relative;
+  z-index: 1;
 }
 
 .dial-icon {

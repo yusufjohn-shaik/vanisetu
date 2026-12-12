@@ -4,6 +4,8 @@ import { SCENARIOS, SCENARIO_BY_ID } from '../data/scenarios'
 import type { GuideCategory, GuideIcon } from '../data/scenarioTypes'
 import type { FieldEntities } from './chat'
 import { extractFieldEntities, extractNumericSlots, mergeEntities, normalizeSpokenNumbers } from './ledger'
+import { isDeviceOffline } from './platform'
+import { loadCachedTranslation, saveCachedTranslation } from './storage'
 
 export interface ApiSettings {
   apiKey: string
@@ -36,7 +38,10 @@ export interface TranslationResult {
   suggestedScenarioIds?: string[]
   apiError?: string
   entityWarning?: string
+  fromCache?: boolean
 }
+
+const AI_TIMEOUT_MS = 7000
 
 export const OFFLINE_CONFIDENT_THRESHOLD = 0.58
 export const OFFLINE_SUGGEST_THRESHOLD = 0.3
@@ -543,6 +548,7 @@ export async function aiTranslate(
 ): Promise<TranslationResult> {
   const key = config.apiKey.trim()
   if (!key && !useProxy) throw new Error('No AI key saved.')
+  if (isDeviceOffline()) throw new Error('Device is offline.')
   const sourceName = LANGUAGES[sourceLang].name
   const targetName = LANGUAGES[targetLang].name
   const hint = findOfflineMatch(text, sourceLang)
@@ -562,7 +568,7 @@ export async function aiTranslate(
     : ''
 
   const controller = new AbortController()
-  const timeout = window.setTimeout(() => controller.abort(), 30000)
+  const timeout = window.setTimeout(() => controller.abort(), AI_TIMEOUT_MS)
   let response: Response
   try {
     response = key
@@ -676,10 +682,25 @@ export async function translate(
   history: ConversationTurn[] = [],
 ): Promise<TranslationResult> {
   if (sourceLang === targetLang) return offlineTranslate(text, sourceLang, targetLang)
-  if (config.apiKey.trim() || useProxy) {
+
+  const offline = isDeviceOffline()
+  const hasAiAccess = Boolean(config.apiKey.trim() || useProxy)
+  const wordCount = text.trim().split(/\s+/).filter(Boolean).length
+  const canUseCacheFirst = history.length === 0 || wordCount >= 3 || offline || !hasAiAccess
+
+  if (canUseCacheFirst) {
+    const cached = loadCachedTranslation(sourceLang, targetLang, text)
+    if (cached) return cached
+  }
+
+  if (hasAiAccess && !offline) {
     try {
-      return await aiTranslate(text, sourceLang, targetLang, config, useProxy, history)
+      const result = await aiTranslate(text, sourceLang, targetLang, config, useProxy, history)
+      saveCachedTranslation(sourceLang, targetLang, text, result)
+      return result
     } catch (error) {
+      const cached = loadCachedTranslation(sourceLang, targetLang, text)
+      if (cached) return cached
       const fallback = offlineTranslate(text, sourceLang, targetLang)
       return {
         ...fallback,
@@ -687,5 +708,8 @@ export async function translate(
       }
     }
   }
+
+  const cached = loadCachedTranslation(sourceLang, targetLang, text)
+  if (cached) return cached
   return offlineTranslate(text, sourceLang, targetLang)
 }

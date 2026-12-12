@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { Ambulance, AudioLines, PhoneCall, Siren, TriangleAlert, Volume2, X } from 'lucide-react'
@@ -13,6 +13,106 @@ import { playAlarm, stopAlarm, vibrate } from '../lib/audio'
 import { hapticNotify, hapticTap } from '../lib/haptics'
 import { tts } from '../lib/tts'
 import { EASE_OUT, SPRING_TACTILE } from './MotionProvider'
+
+const HOLD_DIAL_MS = 1100
+
+interface HoldDialButtonProps {
+  number: string
+  subtitle: string
+  className: string
+  ariaLabel: string
+  icon: ReactNode
+  onActivate: () => void
+}
+
+function HoldDialButton({ number, subtitle, className, ariaLabel, icon, onActivate }: HoldDialButtonProps) {
+  const [progress, setProgress] = useState(0)
+  const [hint, setHint] = useState(false)
+  const rafRef = useRef<number | null>(null)
+  const hintTimerRef = useRef<number | null>(null)
+  const confirmedRef = useRef(false)
+
+  const clearHold = () => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
+    }
+    setProgress(0)
+  }
+
+  useEffect(() => {
+    return () => {
+      clearHold()
+      if (hintTimerRef.current) window.clearTimeout(hintTimerRef.current)
+    }
+  }, [])
+
+  const showHoldHint = () => {
+    setHint(true)
+    if (hintTimerRef.current) window.clearTimeout(hintTimerRef.current)
+    hintTimerRef.current = window.setTimeout(() => setHint(false), 2000)
+  }
+
+  const startHold = () => {
+    if (rafRef.current !== null) return
+    confirmedRef.current = false
+    setHint(false)
+    void hapticTap('light')
+    const startedAt = performance.now()
+    const step = (now: number) => {
+      const ratio = Math.min(1, (now - startedAt) / HOLD_DIAL_MS)
+      setProgress(ratio)
+      if (ratio >= 1) {
+        rafRef.current = null
+        confirmedRef.current = true
+        void hapticNotify('success')
+        onActivate()
+        window.location.href = `tel:${number}`
+        return
+      }
+      rafRef.current = requestAnimationFrame(step)
+    }
+    rafRef.current = requestAnimationFrame(step)
+  }
+
+  const cancelHold = () => {
+    if (rafRef.current === null) return
+    clearHold()
+    if (!confirmedRef.current) showHoldHint()
+  }
+
+  return (
+    <m.a
+      className={`${className}${progress > 0 ? ' is-holding' : ''}`}
+      href={`tel:${number}`}
+      aria-label={ariaLabel}
+      onPointerDown={(event) => {
+        if (event.button !== 0 && event.pointerType === 'mouse') return
+        startHold()
+      }}
+      onPointerUp={cancelHold}
+      onPointerCancel={cancelHold}
+      onPointerLeave={cancelHold}
+      onClick={(event) => {
+        if (!confirmedRef.current) {
+          event.preventDefault()
+          showHoldHint()
+        }
+        confirmedRef.current = false
+      }}
+      whileTap={{ scale: 0.97 }}
+      transition={SPRING_TACTILE}
+    >
+      <span className="dial-hold-fill" style={{ transform: `scaleX(${progress})` }} aria-hidden="true" />
+      <span className="dial-icon">{icon}</span>
+      <span className="dial-copy">
+        <strong>{number}</strong>
+        <small>{progress > 0 ? 'Keep holding…' : hint ? `Hold 1s to call ${number}` : subtitle}</small>
+      </span>
+      <PhoneCall size={20} className="dial-call" />
+    </m.a>
+  )
+}
 
 interface EmergencyOverlayProps {
   open: boolean
@@ -146,46 +246,28 @@ export function EmergencyOverlay({ open, workerLang, localLang, onClose, onLangC
             </div>
 
             <div className="emergency-dials">
-              <m.a
+              <HoldDialButton
+                number="108"
+                subtitle="Ambulance · hold"
                 className="dial-btn ambulance"
-                href="tel:108"
-                onClick={() => {
+                ariaLabel="Call 108 ambulance"
+                icon={<Ambulance size={26} />}
+                onActivate={() => {
                   stopAlarm()
                   tts.stop()
                 }}
-                aria-label="Call 108 ambulance"
-                whileTap={{ scale: 0.97 }}
-                transition={SPRING_TACTILE}
-              >
-                <span className="dial-icon">
-                  <Ambulance size={26} />
-                </span>
-                <span className="dial-copy">
-                  <strong>108</strong>
-                  <small>Ambulance</small>
-                </span>
-                <PhoneCall size={20} className="dial-call" />
-              </m.a>
-              <m.a
+              />
+              <HoldDialButton
+                number="112"
+                subtitle="Emergency · hold"
                 className="dial-btn all-emergency"
-                href="tel:112"
-                onClick={() => {
+                ariaLabel="Call 112 national emergency number"
+                icon={<Siren size={26} />}
+                onActivate={() => {
                   stopAlarm()
                   tts.stop()
                 }}
-                aria-label="Call 112 national emergency number"
-                whileTap={{ scale: 0.97 }}
-                transition={SPRING_TACTILE}
-              >
-                <span className="dial-icon">
-                  <Siren size={26} />
-                </span>
-                <span className="dial-copy">
-                  <strong>112</strong>
-                  <small>Emergency</small>
-                </span>
-                <PhoneCall size={20} className="dial-call" />
-              </m.a>
+              />
             </div>
 
             <div className="emergency-controls">

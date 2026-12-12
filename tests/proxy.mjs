@@ -1,5 +1,5 @@
 import { createServer } from 'node:http'
-import { checkRateLimit, resetRateLimitsForTest } from '../api/_proxy.js'
+import { checkDailyCap, checkRateLimit, resetRateLimitsForTest } from '../api/_proxy.js'
 import { createAppServer } from '../server.mjs'
 
 const passes = []
@@ -225,6 +225,51 @@ try {
   }
   const blocked = checkRateLimit('10.0.0.99', 1000)
   check('rate limiter allows 30 requests and blocks the 31st', allowedCount === 30 && !blocked.allowed && blocked.retryAfterSec >= 1)
+
+  resetRateLimitsForTest()
+  const capIp1 = checkDailyCap('10.0.0.10', 2000, 2, 5)
+  const capIp2 = checkDailyCap('10.0.0.10', 2000, 2, 5)
+  const capIpBlocked = checkDailyCap('10.0.0.10', 2000, 2, 5)
+  check(
+    'daily per-IP spend cap blocks once limit reached',
+    capIp1.allowed && capIp2.allowed && !capIpBlocked.allowed && capIpBlocked.scope === 'ip',
+  )
+
+  const capOther1 = checkDailyCap('10.0.0.11', 2000, 2, 5)
+  const capOther2 = checkDailyCap('10.0.0.11', 2000, 2, 5)
+  const capOther3 = checkDailyCap('10.0.0.12', 2000, 2, 5)
+  const capGlobalBlocked = checkDailyCap('10.0.0.13', 2000, 2, 5)
+  check(
+    'daily global spend cap blocks across IPs once total reached',
+    capOther1.allowed &&
+      capOther2.allowed &&
+      capOther3.allowed &&
+      !capGlobalBlocked.allowed &&
+      capGlobalBlocked.scope === 'global',
+  )
+
+  resetRateLimitsForTest()
+  process.env.PROXY_DAILY_IP_LIMIT = '1'
+  const firstDailyReq = await originalFetch(`${base}/api/translate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-real-ip': '203.0.113.77' },
+    body: JSON.stringify({ text: 'helmet', sourceLang: 'bho', targetLang: 'tam' }),
+  })
+  const secondDailyReq = await originalFetch(`${base}/api/translate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-real-ip': '203.0.113.77' },
+    body: JSON.stringify({ text: 'helmet', sourceLang: 'bho', targetLang: 'tam' }),
+  })
+  const secondDailyJson = await secondDailyReq.json()
+  check(
+    'live /api/translate enforces PROXY_DAILY_IP_LIMIT with 429',
+    firstDailyReq.status === 200 &&
+      secondDailyReq.status === 429 &&
+      secondDailyJson.error?.message?.includes('Daily device quota reached'),
+    JSON.stringify({ first: firstDailyReq.status, second: secondDailyReq.status, secondDailyJson }),
+  )
+  delete process.env.PROXY_DAILY_IP_LIMIT
+  resetRateLimitsForTest()
 } catch (error) {
   failures.push(`fatal: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
   console.error('\nFATAL:', error)

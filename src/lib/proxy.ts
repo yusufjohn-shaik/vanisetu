@@ -1,3 +1,5 @@
+import { isDeviceOffline } from './platform'
+
 export interface ServerCapabilities {
   available: boolean
   wispr: boolean
@@ -20,7 +22,7 @@ const DEFAULT_CAPS: ServerCapabilities = {
  * the browser bundle. Static previews (returning HTML) resolve to available=false.
  */
 export async function fetchServerCapabilities(): Promise<ServerCapabilities> {
-  if (typeof window === 'undefined') return DEFAULT_CAPS
+  if (typeof window === 'undefined' || isDeviceOffline()) return DEFAULT_CAPS
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), 1500)
   try {
