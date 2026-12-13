@@ -208,12 +208,21 @@ export function TourOverlay({
   const accent = activeStep ? STEP_ACCENT[activeStep] : 'neutral'
 
   const vh = typeof window !== 'undefined' ? window.innerHeight : 844
-  const placeCardAbove = spotlight ? spotlight.top + spotlight.height / 2 > vh * 0.5 : true
-  const cardStyle: CSSProperties = spotlight
-    ? placeCardAbove
-      ? { bottom: Math.max(84, vh - spotlight.top + 16) }
-      : { top: Math.min(vh - 210, Math.max(70, spotlight.top + spotlight.height + 16)) }
-    : { top: '50%', transform: 'translate(-50%, -50%)' }
+  const spotlightNearBottom = Boolean(spotlight && spotlight.top + spotlight.height > vh - 92)
+  const dotsStyle: CSSProperties | undefined = spotlightNearBottom && spotlight
+    ? { bottom: Math.max(18, vh - spotlight.top + 14) }
+    : undefined
+
+  let cardStyle: CSSProperties
+  if (!spotlight) {
+    cardStyle = { top: '38%' }
+  } else if (spotlightNearBottom) {
+    cardStyle = { bottom: Math.max(76, vh - spotlight.top + 14 + 48) }
+  } else if (spotlight.top + spotlight.height / 2 > vh * 0.5 && spotlight.top > 190) {
+    cardStyle = { bottom: Math.max(84, vh - spotlight.top + 14) }
+  } else {
+    cardStyle = { top: Math.min(vh - 220, Math.max(68, spotlight.top + spotlight.height + 14)) }
+  }
 
   const handleOverlayClick = () => {
     void hapticTap('light')
@@ -309,7 +318,7 @@ export function TourOverlay({
             <p className="tour-tap-cue">{copy.tapAnywhere}</p>
           </m.div>
 
-          <div className="tour-dots" role="group" aria-label="Tour progress">
+          <div className="tour-dots" role="group" aria-label="Tour progress" style={dotsStyle}>
             {TOUR_STEP_ORDER.map((num) => {
               const isCurrent = num === activeStep
               const isDone = num < activeStep

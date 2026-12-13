@@ -47,6 +47,41 @@ async function pickUiLangFromIntro(page, langNative) {
   )
 }
 
+async function checkTourStepGeometry(page, step) {
+  await page.waitForTimeout(320)
+  const geo = await page.evaluate(() => {
+    const r = (sel) => {
+      const el = document.querySelector(sel)
+      if (!el) return null
+      const b = el.getBoundingClientRect()
+      return { left: b.left, top: b.top, right: b.right, bottom: b.bottom, width: b.width, height: b.height }
+    }
+    const overlaps = (a, b) =>
+      Boolean(a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)
+    const card = r('.tour-caption-card')
+    const dots = r('.tour-dots')
+    const spot = r('.tour-spotlight-cutout')
+    return {
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+      card,
+      dots,
+      spot,
+      cardInBounds: Boolean(
+        card && card.left >= 8 && card.right <= window.innerWidth - 8 && card.top >= 54 && card.bottom <= window.innerHeight - 8,
+      ),
+      cardOverlapsSpot: overlaps(card, spot),
+      dotsOverlapsSpot: overlaps(dots, spot),
+      cardOverlapsDots: overlaps(card, dots),
+    }
+  })
+  check(
+    `step ${step} caption card & dots fit cleanly without overlapping spotlight`,
+    geo.cardInBounds && !geo.cardOverlapsSpot && !geo.dotsOverlapsSpot && !geo.cardOverlapsDots,
+    JSON.stringify(geo),
+  )
+}
+
 async function openSettingsViaHold(page) {
   const btn = page.getByRole('button', { name: 'Open settings' })
   const box = await btn.boundingBox()
@@ -114,19 +149,23 @@ try {
       (await page.locator('.tour-dot.is-active[aria-label="Step 1"]').count()) === 1,
   )
   check('spotlight cutout highlights target element', (await page.locator('.tour-spotlight-cutout').count()) === 1)
+  await checkTourStepGeometry(page, 1)
 
   // Advance step 1 -> 2 -> 3 -> 4 -> done by tapping anywhere
   await page.locator('.tour-overlay').click({ position: { x: 40, y: 120 } })
   await page.waitForSelector('.tour-overlay[data-tour-step="2"]', { timeout: 3000 })
   check('tap anywhere advances to step 2', true)
+  await checkTourStepGeometry(page, 2)
 
   await page.locator('.tour-overlay').click({ position: { x: 40, y: 120 } })
   await page.waitForSelector('.tour-overlay[data-tour-step="3"]', { timeout: 3000 })
   check('tap anywhere advances to step 3', true)
+  await checkTourStepGeometry(page, 3)
 
   await page.locator('.tour-overlay').click({ position: { x: 40, y: 120 } })
   await page.waitForSelector('.tour-overlay[data-tour-step="4"]', { timeout: 3000 })
   check('tap anywhere advances to step 4', true)
+  await checkTourStepGeometry(page, 4)
 
   await page.locator('.tour-overlay').click({ position: { x: 40, y: 120 } })
   await page.waitForFunction(() => !document.querySelector('.tour-overlay'), null, { timeout: 3000 })

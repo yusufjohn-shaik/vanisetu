@@ -94,9 +94,10 @@
 
 .tour-caption-card {
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(92vw, 390px);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: min(calc(100vw - 24px), 390px);
   padding: 14px 16px;
   border: 1px solid var(--line-strong);
   border-radius: 20px;
@@ -179,8 +180,10 @@
 .tour-dots {
   position: fixed;
   bottom: calc(18px + var(--inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  width: fit-content;
+  margin-inline: auto;
   z-index: 270;
   display: inline-flex;
   align-items: center;
