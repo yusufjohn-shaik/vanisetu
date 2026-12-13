@@ -412,7 +412,12 @@ export default function App() {
       }
     }
 
-    if (wisprReady) {
+    // Android's SpeechRecognizer owns the microphone while it listens. Running
+    // our own MediaRecorder/AudioWorklet at the same time makes Google report
+    // "Speech Recognition ... cannot record now as VaniSetu is recording", so
+    // the device recognizer gets exclusive use on the native app.
+    const deviceOwnsMic = nativeApp && canRecognize
+    if (wisprReady && !deviceOwnsMic) {
       session.wisprRecorder = startWisprRecording()
       if (!session.wisprRecorder) {
         session.recorder = startRecording()
@@ -424,7 +429,7 @@ export default function App() {
         }
         showToast(UI_STRINGS[uiLang].wisprRecordFailed, 'warning')
       }
-    } else if (whisperReady) {
+    } else if (whisperReady && !deviceOwnsMic) {
       session.recorder = startRecording()
     }
   }

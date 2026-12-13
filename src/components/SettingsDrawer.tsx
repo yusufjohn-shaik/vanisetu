@@ -515,7 +515,11 @@ export function SettingsDrawer({
                 {showWispr ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
             </div>
-            <small>Stored only on this device. Ship production apps with short-lived backend tokens.</small>
+            <small>
+              {nativeApp
+                ? 'Android uses Google’s on-device recognizer so the microphone is never blocked; this key powers speech on the web build.'
+                : 'Stored only on this device. Ship production apps with short-lived backend tokens.'}
+            </small>
           </label>
         </section>
 
@@ -656,7 +660,11 @@ export function SettingsDrawer({
                 {showSpeech ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
             </div>
-            <small>Uses the API address in section 3.</small>
+            <small>
+              {nativeApp
+                ? 'On Android, Google’s on-device recognizer handles push-to-talk; the speech API is used by the web build.'
+                : 'Uses the API address in section 3.'}
+            </small>
           </label>
         </section>
 
