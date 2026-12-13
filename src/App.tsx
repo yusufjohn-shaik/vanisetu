@@ -352,7 +352,12 @@ export default function App() {
       wisprPrimary: Boolean(wisprReady),
       recognitionError: false,
     }
-    if (canRecognize) {
+    const isMobileAudioHost =
+      nativeApp || (typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent))
+    const needAudioCapture = Boolean(wisprReady || whisperReady)
+
+    const startDeviceBackup = () => {
+      if (!canRecognize) return
       session.recognition = startDeviceRecognition(
         language.recognitionLocale,
         {
@@ -368,7 +373,18 @@ export default function App() {
         sourceLang === 'ori' ? 'hi-IN' : undefined,
       )
     }
+
+    // Android/iOS browsers and Capacitor WebViews only allow one exclusive
+    // microphone owner at a time: running SpeechRecognition AND getUserMedia
+    // concurrently triggers "Google cannot record now".
+    if (canRecognize && (!isMobileAudioHost || !needAudioCapture)) {
+      startDeviceBackup()
+    }
     talkRef.current = session
+
+    if (isMobileAudioHost && !needAudioCapture) {
+      return
+    }
 
     const requestId = ++micRequestRef.current
     const analyser = await startMicrophone()
@@ -390,6 +406,10 @@ export default function App() {
         showToast(UI_STRINGS[uiLang].micBlocked, 'error')
         return
       }
+      if (isMobileAudioHost && needAudioCapture) {
+        startDeviceBackup()
+        return
+      }
     }
 
     if (wisprReady) {
@@ -398,6 +418,10 @@ export default function App() {
         session.recorder = startRecording()
       }
       if (!session.wisprRecorder && !session.recorder) {
+        if (isMobileAudioHost && canRecognize) {
+          stopMicrophone()
+          startDeviceBackup()
+        }
         showToast(UI_STRINGS[uiLang].wisprRecordFailed, 'warning')
       }
     } else if (whisperReady) {
