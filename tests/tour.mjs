@@ -1,10 +1,11 @@
 import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { findBrowserExecutable, speechStub } from './chrome.mjs'
 
 const BASE = process.env.VANISETU_URL ?? 'http://127.0.0.1:4173'
-const ROOT = new URL('..', import.meta.url).pathname
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
 const failures = []
 const passes = []

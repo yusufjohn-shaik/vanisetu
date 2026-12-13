@@ -2,6 +2,7 @@ import { QueueStrategy, TextToSpeech } from '@capacitor-community/text-to-speech
 import { findBundledAudioClip } from '../data/bundledAudio'
 import { LANGUAGES, type LangCode } from '../data/languages'
 import { isDeviceOffline, isNativeApp } from './platform'
+import { formatSpeechForIndianTts, recommendedSpeechRate } from './pronunciation'
 
 export interface SpeakOptions {
   rate?: number
@@ -22,7 +23,8 @@ export interface VoiceOption {
 }
 
 const VOICE_PREF_KEY = 'vanisetu.tts_voices.v1'
-const INDIAN_VOICE_NAME = /neerja|prabhat|swara|madhur|shruti|mohan|heera|ravi|aditi|kalpana|hemant|pallavi|valluvar|lekha|rishi|veena|kavya|ananya/i
+const INDIAN_VOICE_NAME =
+  /neerja|prabhat|swara|madhur|shruti|mohan|heera|ravi|aditi|raveena|kalpana|hemant|pallavi|valluvar|lekha|rishi|veena|kavya|ananya|isha|kajal|arjun|asha|rehaan|varun|tanishaa|bashkar|aarohi|manohar|dhwani|niranjan|sapna|gagan|sobhana|midhun|subhasini|sukant|kanyaa|kaniyan|chitra|tarun|\b(?:india|indian|bharat)\b|(?:hi|ta|te|bn|mr|gu|kn|ml|or|en)-in-x/i
 
 function normalizedLocale(value: string): string {
   return value.toLowerCase().replace('_', '-')
@@ -32,21 +34,28 @@ function voiceId(voice: SpeechSynthesisVoice): string {
   return voice.voiceURI || `${voice.name}|${voice.lang}`
 }
 
+function isIndianLocaleOrName(voice: SpeechSynthesisVoice): boolean {
+  const actual = normalizedLocale(voice.lang)
+  const haystack = `${voice.name} ${voice.voiceURI}`
+  return actual.endsWith('-in') || INDIAN_VOICE_NAME.test(haystack)
+}
+
 function scoreVoice(lang: LangCode, voice: SpeechSynthesisVoice): number {
   const target = normalizedLocale(LANGUAGES[lang].locale)
   const actual = normalizedLocale(voice.lang)
   if (actual.split('-')[0] !== target.split('-')[0]) return -1
   const haystack = `${voice.name} ${voice.voiceURI}`
-  let score = actual === target ? 120 : 25
+  let score = actual === target ? 130 : 25
+  if (actual.endsWith('-in')) score += 50
   if (lang === 'eng') {
-    if (actual === 'en-in') score += 70
+    if (actual === 'en-in') score += 80
     else if (actual === 'en-gb') score += 8
-    else score -= 10
+    else score -= 25
   }
   if (/natural|neural|online|premium|enhanced/i.test(haystack)) score += 45
   if (/google/i.test(haystack)) score += 25
   if (/microsoft/i.test(haystack)) score += 12
-  if (INDIAN_VOICE_NAME.test(haystack)) score += 35
+  if (INDIAN_VOICE_NAME.test(haystack)) score += 40
   if (/network/i.test(haystack)) score += 18
   if (/compact|espeak|pico|festival|robot/i.test(haystack)) score -= 90
   // Prefer on-device voices so spoken output keeps working with no data.
@@ -204,6 +213,13 @@ class SpeechEngine {
     return Boolean(this.getVoice(lang))
   }
 
+  hasIndianVoice(lang: LangCode): boolean {
+    if (this.cloudTtsEnabled) return true
+    if (this.voicePrefs[lang]) return true
+    const voice = this.getVoice(lang)
+    return Boolean(voice && isIndianLocaleOrName(voice))
+  }
+
   getVoice(lang: LangCode): SpeechSynthesisVoice | null {
     if (this.native || !this.supported) return null
     if (this.voices.length === 0) this.refreshVoices()
@@ -312,8 +328,9 @@ class SpeechEngine {
       return false
     }
 
-    // If the browser reports loaded voices and lacks this language, prefer the bundled Opus clip directly.
-    if (bundledClip && this.voices.length > 0 && !this.getVoice(lang)) {
+    // If the browser lacks a genuine Indian accent voice for this language,
+    // prefer the bundled native-speaker Opus clip directly.
+    if (bundledClip && this.voices.length > 0 && !this.hasIndianVoice(lang)) {
       const bundledOk = await this.speakBundled(bundledClip, options, 2500)
       if (seq !== this.speakSeq) return false
       if (bundledOk) return true
@@ -400,11 +417,12 @@ class SpeechEngine {
     const controller = new AbortController()
     const abortTimer = window.setTimeout(() => controller.abort(), 8000)
 
+    const spokenText = (formatSpeechForIndianTts(text, lang) || text.trim()).slice(0, 500)
     try {
       const response = await fetch('/api/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: text.trim().slice(0, 500), lang }),
+        body: JSON.stringify({ text: spokenText, lang }),
         signal: controller.signal,
       })
       window.clearTimeout(abortTimer)
@@ -456,10 +474,11 @@ class SpeechEngine {
         finish(false)
       }, estimated)
 
+      const spokenText = formatSpeechForIndianTts(text, lang) || text.trim()
       TextToSpeech.speak({
-        text,
+        text: spokenText,
         lang: language.locale,
-        rate: options.rate ?? (lang === 'bho' ? 0.86 : 0.9),
+        rate: options.rate ?? recommendedSpeechRate(lang),
         pitch: options.pitch ?? 1,
         volume: options.volume ?? 1,
         category: 'ambient',
@@ -489,11 +508,12 @@ class SpeechEngine {
       return false
     }
     const language = LANGUAGES[lang]
-    const utterance = new SpeechSynthesisUtterance(text)
+    const spokenText = formatSpeechForIndianTts(text, lang) || text.trim()
+    const utterance = new SpeechSynthesisUtterance(spokenText)
     const voice = this.getVoice(lang)
     if (voice) utterance.voice = voice
     utterance.lang = language.locale
-    utterance.rate = options.rate ?? (lang === 'bho' ? 0.86 : 0.9)
+    utterance.rate = options.rate ?? recommendedSpeechRate(lang)
     utterance.pitch = options.pitch ?? 1
     utterance.volume = options.volume ?? 1
     this.current = utterance
