@@ -41,6 +41,7 @@ interface SettingsDrawerProps {
   onThemeChange: (theme: ThemeMode) => void
   onOpenUiLang: () => void
   onClearChat: () => void
+  onTestServerProviders: () => Promise<void>
 }
 
 const DEFAULT_BASE_URL = 'https://api.openai.com/v1'
@@ -56,22 +57,34 @@ const AI_PRESETS = [
   { label: 'Sarvam', baseUrl: 'https://api.sarvam.ai/v1', model: 'sarvam-m' },
 ] as const
 
-type KeyStatusState = 'missing' | 'idle' | 'checking' | 'ok' | 'bad' | 'warn' | 'proxy'
+type KeyStatusState =
+  | 'missing'
+  | 'idle'
+  | 'checking'
+  | 'ok'
+  | 'bad'
+  | 'warn'
+  | 'proxy'
+  | 'unavailable'
+  | 'not-tested'
 
 interface KeyStatus {
   state: KeyStatusState
   detail?: string
   fingerprint?: string
+  server?: boolean
 }
 
 const KEY_STATUS_TEXT: Record<KeyStatusState, string> = {
   missing: 'No key',
-  idle: 'Test key',
+  idle: 'Not tested',
   checking: 'Checking…',
   ok: 'Working',
   bad: 'Invalid key',
-  warn: "Can't verify",
-  proxy: 'Server proxy',
+  warn: 'Not tested',
+  unavailable: 'Unavailable',
+  'not-tested': 'Not tested',
+  proxy: 'Configured · not tested',
 }
 
 function KeyIndicator({
@@ -87,7 +100,9 @@ function KeyIndicator({
 }) {
   const text = status.state === 'ok' ? okLabel : KEY_STATUS_TEXT[status.state]
   const action =
-    status.state === 'idle'
+    status.server
+      ? ''
+      : status.state === 'idle'
       ? 'Click to test.'
       : status.state === 'missing'
         ? 'Paste a key above to test.'
@@ -96,7 +111,7 @@ function KeyIndicator({
           : 'Click to test again.'
   const title = [text, status.detail, action].filter(Boolean).join(' · ')
   const ariaDetail =
-    status.state === 'proxy' || status.state === 'missing'
+    status.server || status.state === 'missing'
       ? (status.detail ?? action)
       : 'Activate to test.'
 
@@ -105,7 +120,7 @@ function KeyIndicator({
       type="button"
       className={`key-indicator is-${status.state}`}
       onClick={onTest}
-      disabled={status.state === 'checking' || status.state === 'proxy' || status.state === 'missing'}
+      disabled={status.state === 'checking' || status.server || status.state === 'missing'}
       title={title}
       aria-label={`${label} key status: ${text}. ${ariaDetail}`}
       aria-live="polite"
@@ -119,7 +134,14 @@ function KeyIndicator({
 export function SettingsDrawer({
   open,
   settings,
-  serverCaps = { available: false, wispr: false, ai: false, whisper: false, tts: false },
+  serverCaps = {
+    available: false,
+    wispr: false,
+    ai: false,
+    whisper: false,
+    tts: false,
+    providers: { wispr: 'unavailable', ai: 'unavailable', whisper: 'unavailable', tts: 'unavailable' },
+  },
   theme,
   workerLang,
   localLang,
@@ -129,6 +151,7 @@ export function SettingsDrawer({
   onThemeChange,
   onOpenUiLang,
   onClearChat,
+  onTestServerProviders,
 }: SettingsDrawerProps) {
   const [draft, setDraft] = useState<ApiSettings>(settings)
   const [showLlm, setShowLlm] = useState(false)
@@ -137,6 +160,7 @@ export function SettingsDrawer({
   const nativeApp = isNativeApp()
   const [testingLang, setTestingLang] = useState<LangCode | null>(null)
   const [voiceMessage, setVoiceMessage] = useState('')
+  const [testingServerProviders, setTestingServerProviders] = useState(false)
   const [voiceOptions, setVoiceOptions] = useState<Partial<Record<LangCode, VoiceOption[]>>>({})
   const [voicePrefs, setVoicePrefs] = useState<Partial<Record<LangCode, string>>>({
     [workerLang]: tts.getPreferredVoiceId(workerLang),
@@ -209,7 +233,7 @@ export function SettingsDrawer({
             ? await checkLlmKey(snapshot)
             : await checkSpeechKey(snapshot)
     } catch {
-      result = { state: 'warn' as const, detail: 'The key check failed unexpectedly.' }
+      result = { state: 'unavailable' as const, detail: 'The key check failed unexpectedly.' }
     }
     if (checkSeq.current[kind] !== seq) return
     setKeyChecks((current) => ({ ...current, [kind]: { ...result, fingerprint } }))
@@ -226,19 +250,27 @@ export function SettingsDrawer({
     }, 450)
   }
 
+  const serverKeyStatus = (provider: keyof ServerCapabilities['providers']): KeyStatus => {
+    const state = serverCaps.providers[provider]
+    if (state === 'working') return { state: 'ok', detail: 'Server-side provider preflight succeeded.', server: true }
+    if (state === 'invalid') return { state: 'bad', detail: 'Server-side provider rejected its configured key.', server: true }
+    if (state === 'unavailable') return { state: 'unavailable', detail: 'Server-side provider could not be reached.', server: true }
+    return { state: 'proxy', detail: 'Configured on the server; provider credentials have not been tested.', server: true }
+  }
+
   const statusFor = (kind: KeyKind): KeyStatus => {
     if (keyValue(kind, draft).trim()) {
       const status = keyChecks[kind]
       return status.fingerprint === fingerprintFor(kind, draft) ? status : { state: 'idle' }
     }
     if (kind === 'wispr' && serverCaps.wispr) {
-      return { state: 'proxy', detail: 'The server holds the Wispr key.' }
+      return serverKeyStatus('wispr')
     }
     if (kind === 'llm' && serverCaps.ai) {
-      return { state: 'proxy', detail: 'The server holds the LLM key.' }
+      return serverKeyStatus('ai')
     }
     if (kind === 'speech' && serverCaps.whisper) {
-      return { state: 'proxy', detail: 'The server holds the speech key.' }
+      return serverKeyStatus('whisper')
     }
     return { state: 'missing' }
   }
@@ -361,7 +393,9 @@ export function SettingsDrawer({
   const keyPill = (status: KeyStatus | null, configuredLabel: string) => {
     if (status?.state === 'bad') return { label: 'Check key', className: 'bad' }
     if (status?.state === 'checking') return { label: 'Checking…', className: 'warn' }
-    if (status?.state === 'warn') return { label: 'Check key', className: 'warn' }
+    if (status?.state === 'warn' || status?.state === 'not-tested') return { label: 'Not tested', className: 'warn' }
+    if (status?.state === 'unavailable') return { label: 'Unavailable', className: 'warn' }
+    if (status?.state === 'proxy') return { label: 'Configured · not tested', className: 'warn' }
     return { label: configuredLabel, className: 'on' }
   }
   const wisprPill = keyPill(wisprStatus, 'Wispr on')
@@ -401,6 +435,11 @@ export function SettingsDrawer({
               {SCENARIOS.length} real-world scenarios, {GUIDE_SCENARIOS.length} picture guides, and both sample
               conversations run locally. Add a Wispr Flow key below for high-accuracy noisy-site dictation.
             </p>
+            {!nativeApp && !serverCaps.available && (
+              <p className="provider-status-note">
+                Server provider status unavailable; cloud credentials are not verified. Device speech and guided offline phrases remain available.
+              </p>
+            )}
           </div>
         </div>
 
@@ -465,10 +504,10 @@ export function SettingsDrawer({
             </div>
             <span
               className={`key-state ${
-                draft.wisprKey ? wisprPill.className : serverCaps.wispr ? 'on' : ''
+                draft.wisprKey ? wisprPill.className : serverCaps.wispr ? wisprPill.className : ''
               }`}
             >
-              {draft.wisprKey ? wisprPill.label : serverCaps.wispr ? 'Server proxy' : 'Device'}
+              {draft.wisprKey ? wisprPill.label : serverCaps.wispr ? wisprPill.label : 'Device'}
             </span>
           </div>
 
@@ -479,10 +518,30 @@ export function SettingsDrawer({
             <div>
               <strong>Built for noisy job sites</strong>
               <span>
-                Audio is sent to Wispr Flow only when this key is saved and you hold the talk button.{' '}
+                Audio is sent to Wispr Flow only when a client or server key is configured and you hold the talk button.{' '}
                 <strong className="wispr-dict-badge">{SITE_DICTIONARY.length} Bharat site terms active</strong>
               </span>
             </div>
+            {(serverCaps.wispr || serverCaps.ai || serverCaps.whisper) && (
+              <button
+                type="button"
+                className="meeting-secondary-button"
+                disabled={testingServerProviders}
+                onClick={async () => {
+                  setTestingServerProviders(true)
+                  try {
+                    await onTestServerProviders()
+                  } finally {
+                    setTestingServerProviders(false)
+                  }
+                }}
+              >
+                <RefreshCw size={14} /> {testingServerProviders ? 'Checking server providers…' : 'Test configured server providers'}
+              </button>
+            )}
+            {(serverCaps.wispr || serverCaps.ai || serverCaps.whisper) && (
+              <small>Manual preflight only: the LLM check sends one token and may incur minimal provider usage.</small>
+            )}
           </div>
 
           <label className="field">
@@ -534,10 +593,10 @@ export function SettingsDrawer({
             </div>
             <span
               className={`key-state ${
-                draft.apiKey ? llmPill.className : serverCaps.ai ? 'on' : ''
+                draft.apiKey ? llmPill.className : serverCaps.ai ? llmPill.className : ''
               }`}
             >
-              {draft.apiKey ? llmPill.label : serverCaps.ai ? 'Server proxy' : 'Guided only'}
+              {draft.apiKey ? llmPill.label : serverCaps.ai ? llmPill.label : 'Guided only'}
             </span>
           </div>
 
@@ -624,8 +683,8 @@ export function SettingsDrawer({
               </h3>
               <p>Optional backup speech API if Wispr Flow is unavailable.</p>
             </div>
-            <span className={`key-state ${draft.speechKey ? speechPill.className : ''}`}>
-              {draft.speechKey ? speechPill.label : 'Off'}
+            <span className={`key-state ${draft.speechKey ? speechPill.className : serverCaps.whisper ? speechPill.className : ''}`}>
+              {draft.speechKey ? speechPill.label : serverCaps.whisper ? speechPill.label : 'Off'}
             </span>
           </div>
 

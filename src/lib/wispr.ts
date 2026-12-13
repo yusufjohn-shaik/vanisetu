@@ -100,8 +100,16 @@ export function detectSiteTerms(text: string): string[] {
 
 interface WisprResponse {
   text?: string
+  detected_language?: string
+  confidence?: number
   detail?: string
   body?: { text?: string }
+}
+
+export interface WisprTranscript {
+  text: string
+  detectedLanguage?: string
+  confidence?: number
 }
 
 function friendlyWisprError(status: number, detail: string): string {
@@ -125,14 +133,14 @@ export class WisprApiError extends Error {
   }
 }
 
-/** Send one 16 kHz mono WAV clip to Wispr Flow (or /api/wispr server proxy) and return the transcript. */
+/** Send one 16 kHz mono WAV clip to Wispr Flow (or /api/wispr server proxy). */
 export async function transcribeWithWispr(
   wav: Blob,
   lang: LangCode,
   apiKey: string,
   useProxy = false,
   serverAvailable = false,
-): Promise<string> {
+): Promise<WisprTranscript> {
   const key = apiKey.trim()
   if (!key && !useProxy) throw new WisprApiError('No Wispr Flow key saved.', 0)
   if (!wav.size) throw new WisprApiError('The recording was empty.', 0)
@@ -203,7 +211,15 @@ export async function transcribeWithWispr(
 
     const text = (body.text ?? body.body?.text ?? '').trim()
     if (!text) throw new WisprApiError('no words were heard. Hold the button and speak a little closer.', 200)
-    return text
+    return {
+      text,
+      ...(typeof body.detected_language === 'string' && body.detected_language.trim()
+        ? { detectedLanguage: body.detected_language.trim() }
+        : {}),
+      ...(typeof body.confidence === 'number' && Number.isFinite(body.confidence) && body.confidence >= 0 && body.confidence <= 1
+        ? { confidence: body.confidence }
+        : {}),
+    }
   } catch (error) {
     if (error instanceof WisprApiError) throw error
     if (error instanceof DOMException && error.name === 'AbortError') {

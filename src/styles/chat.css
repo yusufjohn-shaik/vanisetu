@@ -749,6 +749,28 @@
   transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
 }
 
+.saved-phrase-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 42px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.saved-phrase-toggle.is-saved {
+  border-color: var(--worker-border);
+  background: var(--worker-soft);
+  color: var(--worker-deep);
+}
+
 .show-card-btn:hover {
   background: var(--surface-raised);
   color: var(--ink);

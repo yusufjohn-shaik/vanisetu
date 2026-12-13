@@ -39,6 +39,7 @@ export interface TranslationResult {
   apiError?: string
   entityWarning?: string
   fromCache?: boolean
+  fromSavedPhrase?: boolean
 }
 
 const AI_TIMEOUT_MS = 7000
@@ -747,5 +748,7 @@ export async function translate(
 
   const cached = loadCachedTranslation(sourceLang, targetLang, text)
   if (cached) return cached
+  const saved = loadSavedPhraseTranslation(sourceLang, targetLang, text)
+  if (saved) return saved
   return offlineTranslate(text, sourceLang, targetLang)
 }

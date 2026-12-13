@@ -7,11 +7,13 @@ import {
   BookOpen,
   FileText,
   IndianRupee,
+  ListTodo,
   Maximize2,
   Play,
   Reply,
   ShieldAlert,
   Sparkles,
+  Star,
   Square,
   ThumbsDown,
   ThumbsUp,
@@ -22,15 +24,17 @@ import {
 import { LANGUAGES, SIDE_LABEL, otherSide, type LangCode, type Side } from '../data/languages'
 import { getLocalizedReplyLabel, getQuickReplies } from '../data/replies'
 import { SCENARIO_BY_ID } from '../data/scenarios'
-import { UI_STRINGS } from '../data/uiStrings'
+import { SAVED_PHRASE_STRINGS, UI_STRINGS } from '../data/uiStrings'
 import { GuideIconView } from './Icon'
 import { OrganicWaveform } from './OrganicWaveform'
 import { EASE_OUT, SPRING_GENTLE, SPRING_TACTILE } from './MotionProvider'
 import { hapticTap } from '../lib/haptics'
 import type { ChatMessage } from '../lib/chat'
+import { isSavableChatMessage, savedPhraseIdentity, type SavedPhrase } from '../lib/storage'
 
 interface ChatFeedProps {
   messages: ChatMessage[]
+  savedPhrases: SavedPhrase[]
   workerLang: LangCode
   localLang: LangCode
   uiLang: LangCode
@@ -56,6 +60,9 @@ interface ChatFeedProps {
   onQuickReply: (scenarioId: string, replySide: Side) => void
   onConfirmSuggestion: (messageId: string, scenarioId: string) => void
   onOpenShiftLog: () => void
+  onOpenMeetingAgent: () => void
+  onOpenSpeechInspector: () => void
+  onToggleSavedPhrase: (message: ChatMessage) => void
   onOpenUiLang: () => void
 }
 
@@ -66,6 +73,7 @@ const timeLabel = (timestamp: number) =>
 
 export function ChatFeed({
   messages,
+  savedPhrases,
   workerLang,
   localLang,
   uiLang,
@@ -91,6 +99,9 @@ export function ChatFeed({
   onQuickReply,
   onConfirmSuggestion,
   onOpenShiftLog,
+  onOpenMeetingAgent,
+  onOpenSpeechInspector,
+  onToggleSavedPhrase,
   onOpenUiLang,
 }: ChatFeedProps) {
   const scrollerRef = useRef<HTMLDivElement | null>(null)
@@ -104,6 +115,7 @@ export function ChatFeed({
   const speakingMessage = messages.find((message) => message.id === speakingId)
   const showStatusBar = messages.length > 0 || Boolean(speakingMessage) || Boolean(demoLabel)
   const ui = UI_STRINGS[uiLang]
+  const savedUi = SAVED_PHRASE_STRINGS[uiLang]
   const latestMessage = messages[messages.length - 1]
   const liveAnnouncement = latestMessage
     ? `${SIDE_LABEL[latestMessage.side]} said: ${latestMessage.sourceText}. ${LANGUAGES[latestMessage.targetLang].native} translation: ${latestMessage.translatedText}.`
@@ -150,6 +162,30 @@ export function ChatFeed({
                   <FileText size={13} />
                   <span>{ui.shiftLogBtn}</span>
                 </button>
+                <button
+                  type="button"
+                  className="chat-log-btn meeting-open-btn"
+                  aria-label="Open meeting action tracker"
+                  onClick={() => {
+                    void hapticTap('light')
+                    onOpenMeetingAgent()
+                  }}
+                >
+                  <ListTodo size={13} />
+                  <span>Meeting → tasks</span>
+                </button>
+                <button
+                  type="button"
+                  className="chat-log-btn speech-inspector-open"
+                  aria-label="Open speech intelligence inspector"
+                  onClick={() => {
+                    void hapticTap('light')
+                    onOpenSpeechInspector()
+                  }}
+                >
+                  <AudioLines size={13} />
+                  <span>Speech intelligence</span>
+                </button>
                 <button type="button" className="chat-clear-btn" aria-label="Clear conversation" onClick={onClear}>
                   <Trash2 size={13} />
                   <span>{ui.clearBtn}</span>
@@ -176,7 +212,7 @@ export function ChatFeed({
               {wisprReady ? (
                 <div className="wispr-hero-pill is-ready">
                   <AudioLines size={13} />
-                  <span>Powered by Wispr Flow · Noise-proof voice</span>
+                  <span>Wispr Flow configured · live turns are labeled</span>
                 </div>
               ) : (
                 <button type="button" className="wispr-hero-pill is-setup" onClick={onOpenSettings}>
@@ -200,6 +236,10 @@ export function ChatFeed({
               <button type="button" className="mini-action is-primary" onClick={onOpenSimulate}>
                 <Play size={14} fill="currentColor" />
                 {ui.trySample}
+              </button>
+              <button type="button" className="mini-action" onClick={onOpenMeetingAgent}>
+                <ListTodo size={14} />
+                Meeting → tasks
               </button>
               <button type="button" className="mini-action" onClick={onOpenGuides}>
                 <BookOpen size={14} />
@@ -246,6 +286,7 @@ export function ChatFeed({
           <ChatCard
             key={message.id}
             message={message}
+            savedPhrases={savedPhrases}
             isLatest={index === messages.length - 1 && !demoLabel && !processingSide}
             workerLang={workerLang}
             localLang={localLang}
@@ -272,6 +313,7 @@ export function ChatFeed({
               onFeedback(message.id, value)
             }}
             onOpenGuides={onOpenGuides}
+            onToggleSavedPhrase={() => onToggleSavedPhrase(message)}
           />
         ))}
 
@@ -318,6 +360,7 @@ export function ChatFeed({
 
 function ChatCard({
   message,
+  savedPhrases,
   isLatest,
   workerLang,
   localLang,
@@ -329,8 +372,10 @@ function ChatCard({
   onConfirmSuggestion,
   onFeedback,
   onOpenGuides,
+  onToggleSavedPhrase,
 }: {
   message: ChatMessage
+  savedPhrases: SavedPhrase[]
   isLatest: boolean
   workerLang: LangCode
   localLang: LangCode
@@ -342,6 +387,7 @@ function ChatCard({
   onConfirmSuggestion: (scenarioId: string) => void
   onFeedback: (value: 'up' | 'down') => void
   onOpenGuides: () => void
+  onToggleSavedPhrase: () => void
 }) {
   const source = LANGUAGES[message.sourceLang]
   const target = LANGUAGES[message.targetLang]
@@ -360,9 +406,13 @@ function ChatCard({
               ? message.engine === 'ai'
                 ? 'Wispr Flow · AI'
                 : 'Wispr Flow cleaned'
+              : message.speechEngine === 'whisper'
+                ? 'Whisper backup'
               : message.engine === 'ai'
                 ? 'AI'
-                : 'Guided'
+                : message.speechEngine === 'device'
+                  ? 'Device speech'
+                  : 'Guided'
   const replySide = otherSide(message.side)
   const replyLang = LANGUAGES[replySide === 'labour' ? workerLang : localLang]
   const replies =
@@ -374,12 +424,20 @@ function ChatCard({
       ? message.suggestedScenarioIds.map((id) => SCENARIO_BY_ID[id]).filter(Boolean)
       : []
   const ui = UI_STRINGS[uiLang]
+  const savedUi = SAVED_PHRASE_STRINGS[uiLang]
   const latencyLabel =
     typeof message.durationMs === 'number'
       ? message.durationMs < 1000
         ? `${message.durationMs}ms`
         : `${(message.durationMs / 1000).toFixed(1)}s`
       : null
+  const canSavePhrase = isSavableChatMessage(message)
+  const phraseIdentity = savedPhraseIdentity({
+    sourceLang: message.sourceLang,
+    targetLang: message.targetLang,
+    sourceText: message.sourceText,
+  })
+  const isSaved = savedPhrases.some((phrase) => phrase.id === phraseIdentity)
 
   return (
     <m.article
@@ -545,6 +603,19 @@ function ChatCard({
 
       <div className="card-footer">
         <div className="card-footer-left">
+          {canSavePhrase && (
+            <button
+              type="button"
+              className={`saved-phrase-toggle ${isSaved ? 'is-saved' : ''}`}
+              aria-label={isSaved ? savedUi.savedPhrase : savedUi.savePhrase}
+              aria-pressed={isSaved}
+              onClick={onToggleSavedPhrase}
+              title={isSaved ? savedUi.savedPhrase : savedUi.savePhrase}
+            >
+              <Star size={15} fill={isSaved ? 'currentColor' : 'none'} />
+              <span>{isSaved ? savedUi.savedPhrase : savedUi.savePhrase}</span>
+            </button>
+          )}
           <m.button
             type="button"
             className={`replay-btn ${speaking ? 'is-speaking' : ''}`}

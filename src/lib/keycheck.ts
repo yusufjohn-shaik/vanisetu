@@ -3,7 +3,7 @@ import { WISPR_ENDPOINT } from './wispr'
 
 export type KeyKind = 'llm' | 'speech' | 'wispr'
 
-export type KeyCheckState = 'ok' | 'bad' | 'warn'
+export type KeyCheckState = 'ok' | 'bad' | 'unavailable' | 'not-tested'
 
 export interface KeyCheckResult {
   state: KeyCheckState
@@ -57,9 +57,9 @@ async function probe(url: string, init: RequestInit): Promise<{ response: Respon
 
 function networkFailure(error: unknown): KeyCheckResult {
   if (error instanceof DOMException && error.name === 'AbortError') {
-    return { state: 'warn', detail: 'The provider did not answer in time.' }
+    return { state: 'unavailable', detail: 'The provider did not answer in time.' }
   }
-  return { state: 'warn', detail: 'Could not reach the provider. Check the API address and network.' }
+  return { state: 'unavailable', detail: 'Could not reach the provider. Check the API address and network.' }
 }
 
 function rejected(status: number, message: string): KeyCheckResult {
@@ -76,7 +76,7 @@ function rejected(status: number, message: string): KeyCheckResult {
  */
 export async function checkLlmKey(settings: ApiSettings): Promise<KeyCheckResult> {
   const key = settings.apiKey.trim()
-  if (!key) return { state: 'warn', detail: 'No LLM key saved.' }
+  if (!key) return { state: 'not-tested', detail: 'No LLM key saved.' }
   const model = settings.model.trim() || 'gpt-4o-mini'
   try {
     const { response, body } = await probe(`${apiRoot(settings.baseUrl)}/chat/completions`, {
@@ -98,7 +98,7 @@ export async function checkLlmKey(settings: ApiSettings): Promise<KeyCheckResult
     }
     const message = providerMessage(body)
     return {
-      state: 'warn',
+      state: response.status >= 500 ? 'unavailable' : 'not-tested',
       detail: message
         ? `Provider replied: ${message}`
         : `Provider replied HTTP ${response.status}; the key itself was not rejected.`,
@@ -114,7 +114,7 @@ export async function checkLlmKey(settings: ApiSettings): Promise<KeyCheckResult
  */
 export async function checkSpeechKey(settings: ApiSettings): Promise<KeyCheckResult> {
   const key = settings.speechKey.trim()
-  if (!key) return { state: 'warn', detail: 'No speech key saved.' }
+  if (!key) return { state: 'not-tested', detail: 'No speech key saved.' }
   try {
     const { response, body } = await probe(`${apiRoot(settings.baseUrl)}/models`, {
       method: 'GET',
@@ -126,12 +126,12 @@ export async function checkSpeechKey(settings: ApiSettings): Promise<KeyCheckRes
     }
     if (response.status === 404) {
       return {
-        state: 'warn',
+        state: 'not-tested',
         detail: 'This API address has no /models endpoint, so the key could not be checked.',
       }
     }
     return {
-      state: 'warn',
+      state: response.status >= 500 ? 'unavailable' : 'not-tested',
       detail: providerMessage(body) || `The speech host replied HTTP ${response.status}.`,
     }
   } catch (error) {
@@ -146,7 +146,7 @@ export async function checkSpeechKey(settings: ApiSettings): Promise<KeyCheckRes
  */
 export async function checkWisprKey(settings: ApiSettings): Promise<KeyCheckResult> {
   const key = settings.wisprKey.trim()
-  if (!key) return { state: 'warn', detail: 'No Wispr key saved.' }
+  if (!key) return { state: 'not-tested', detail: 'No Wispr key saved.' }
   try {
     const { response, body } = await probe(WISPR_ENDPOINT, {
       method: 'POST',
@@ -165,10 +165,10 @@ export async function checkWisprKey(settings: ApiSettings): Promise<KeyCheckResu
       return { state: 'ok', detail: 'Wispr Flow accepted the key.' }
     }
     if (response.status === 429) {
-      return { state: 'warn', detail: 'Wispr Flow is rate limiting checks right now.' }
+      return { state: 'unavailable', detail: 'Wispr Flow is rate limiting checks right now.' }
     }
     return {
-      state: 'warn',
+      state: response.status >= 500 ? 'unavailable' : 'not-tested',
       detail: providerMessage(body) || `Wispr Flow replied HTTP ${response.status}.`,
     }
   } catch (error) {

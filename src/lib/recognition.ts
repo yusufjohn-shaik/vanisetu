@@ -31,7 +31,7 @@ export interface RecognitionCallbacks {
 }
 
 export interface RecognitionHandle {
-  stop: () => Promise<{ transcript: string; error?: string }>
+  stop: () => Promise<{ transcript: string; error?: string; confidence?: number }>
   cancel: () => void
   supported: boolean
 }
@@ -97,8 +97,8 @@ export function startNativeRecognition(
   let busyRetries = 0
   let listeners: PluginListenerHandle[] = []
   let finishTimer: number | null = null
-  let resolvePromise: (value: { transcript: string; error?: string }) => void = () => undefined
-  const promise = new Promise<{ transcript: string; error?: string }>((resolve) => {
+  let resolvePromise: (value: { transcript: string; error?: string; confidence?: number }) => void = () => undefined
+  const promise = new Promise<{ transcript: string; error?: string; confidence?: number }>((resolve) => {
     resolvePromise = resolve
   })
 
@@ -295,14 +295,15 @@ export function startRecognition(
 
   let recognition: SpeechRecognition | null = null
   let finalText = ''
+  let finalConfidence: number | undefined
   let interimText = ''
   let errorCode = ''
   let settled = false
   let stopped = false
   let retriedLocale = false
   let endTimer: number | null = null
-  let resolvePromise: (value: { transcript: string; error?: string }) => void = () => undefined
-  const promise = new Promise<{ transcript: string; error?: string }>((resolve) => {
+  let resolvePromise: (value: { transcript: string; error?: string; confidence?: number }) => void = () => undefined
+  const promise = new Promise<{ transcript: string; error?: string; confidence?: number }>((resolve) => {
     resolvePromise = resolve
   })
 
@@ -311,7 +312,7 @@ export function startRecognition(
     settled = true
     if (endTimer) window.clearTimeout(endTimer)
     const transcript = (finalText || interimText).trim()
-    resolvePromise({ transcript, error: errorCode || undefined })
+    resolvePromise({ transcript, error: errorCode || undefined, confidence: finalConfidence })
   }
 
   const armEndTimer = (delay: number) => {
@@ -330,7 +331,13 @@ export function startRecognition(
       for (let index = event.resultIndex; index < event.results.length; index += 1) {
         const result = event.results[index]
         const transcript = result[0]?.transcript ?? ''
-        if (result.isFinal) finalText += ` ${transcript}`
+        if (result.isFinal) {
+          finalText += ` ${transcript}`
+          const confidence = result[0]?.confidence
+          if (typeof confidence === 'number' && Number.isFinite(confidence) && confidence >= 0 && confidence <= 1) {
+            finalConfidence = finalConfidence === undefined ? confidence : Math.min(finalConfidence, confidence)
+          }
+        }
         else interim += transcript
       }
       interimText = interim

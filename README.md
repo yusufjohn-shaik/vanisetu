@@ -2,22 +2,23 @@
 
 # VaniSetu · बोल सेतु
 
-**A voice-first, zero-literacy communication bridge for India's workforce.**
+**A voice-first meeting-to-execution agent for India's workforce.**
 
-Hold one button and speak in **Bhojpuri, Hindi, Odia, or Bengali** — the other person hears clear **Tamil, Kannada, Malayalam, Marathi, or Gujarati** spoken aloud, shown in large high-contrast script with Roman phonetics, and logged for shift accountability.
+Hold one button and speak in **Bhojpuri, Hindi, Odia, or Bengali** — the other person hears clear **Tamil, Kannada, Malayalam, Marathi, or Gujarati** spoken aloud. Capture the multi-speaker conversation, review decisions and proposed actions, then keep the task tracker and weekly digest on-device.
 
 **No reading. No typing. Works offline out of the box.**
 
-**[▶ Live app](https://vanisetu-theta.vercel.app/?demo=1)** · **[📱 Android APK](https://vanisetu-theta.vercel.app/apk)** · **[Code](https://github.com/yusufjohn-shaik/vanisetu)** · **[Judge script](submission/judge-script.md)**
+**[▶ Public app · redeploy this revision](https://vanisetu-theta.vercel.app/?demo=1)** · **[📱 Android APK](https://vanisetu-theta.vercel.app/apk)** · **[Code](https://github.com/yusufjohn-shaik/vanisetu)** · **[Judge script](submission/judge-script.md)**
 
 [![Languages](https://img.shields.io/badge/Languages-11%20Indian%20Languages-f59e0b?style=flat-square)](#-interactive-11-language-explorer)
 [![Scenarios](https://img.shields.io/badge/Offline%20Scenarios-40%20Built--In%20(31%20Guides)-0f766e?style=flat-square)](#-interactive-field-scenario-catalog)
 [![Wispr Flow](https://img.shields.io/badge/Speech%20AI-Wispr%20Flow%20%2B%20Device%20Fallback-171512?style=flat-square)](#-architecture--resilience-pipeline)
 [![Android](https://img.shields.io/badge/Mobile-Capacitor%208%20Android-34d399?style=flat-square)](#-launch--build-paths)
-[![Playwright](https://img.shields.io/badge/Checks-202%20Passing-15803d?style=flat-square)](#-verification--test-suite)
+[![Playwright](https://img.shields.io/badge/Checks-234%20Passing-15803d?style=flat-square)](#-verification--test-suite)
 
 [Architecture](#-architecture--resilience-pipeline) ·
 [Feature Explorer](#-interactive-feature-explorer) ·
+[Meeting Agent](#-meeting-to-execution-agent) ·
 [Wispr Proof](#-wispr-flow-build-proof--20-sentence-benchmark) ·
 [Language Matrix](#-interactive-11-language-explorer) ·
 [Scenario Catalog](#-interactive-field-scenario-catalog) ·
@@ -38,7 +39,7 @@ flowchart LR
   B -- Yes --> C["Record 16 kHz Mono PCM WAV"]
   C --> D["Wispr Flow REST API + 21-Term Bharat Dictionary"]
   D -- Transcript --> F["Indic Combining-Mark & Hinglish Matcher"]
-  D -- Network / Key Error --> E["Whisper Backup or Device Speech"]
+  D -- 401 / 403 / Any Failure --> E["Whisper Backup, then Device Speech"]
   B -- No --> E
   E --> F
   F --> G{"LLM Key Configured?"}
@@ -47,6 +48,7 @@ flowchart LR
   H --> J["Bilingual Card + TTS Voice + Phonetics"]
   I --> J
   J --> K["Show Billboard · 1-Tap Quick Reply · Shift Safety & Pay Log"]
+  K --> L["Meeting Review · Decisions · Tasks · Weekly Digest"]
 ```
 
 <details>
@@ -135,6 +137,17 @@ Click any module below to inspect how it works and jump straight to its implemen
 - **Emergency Mode** ([EmergencyOverlay.tsx](src/components/EmergencyOverlay.tsx)): Full-screen red SOS view with alarm sweep + vibration ([audio.ts](src/lib/audio.ts)), urgent spoken phrase in all 7 local languages, and one-tap `tel:108` (Ambulance) / `tel:112` (National Emergency) links.
 
 </details>
+
+---
+
+## 🗒️ Meeting-to-Execution Agent
+
+The existing Worker / Local hold-to-talk flow captures each speaker's transcript without replacing translation or the Shift Safety & Pay Log. Open **Meeting → tasks** from the conversation, review structured decisions and proposed actions (owner, deadline, urgency), then explicitly save them to the on-device tracker. Meeting history powers cross-meeting decision-conflict warnings and a last-7-days digest grouped by person. Task completion and meeting memory persist in local storage.
+
+- **Safe offline path:** captured turns and the clearly labeled one-minute scripted scenario can be reviewed without an LLM or network. Ambiguous phrases stay in the source transcript; the deterministic extractor does not invent an owner, deadline, or decision.
+- **No pretend integration:** this build has no external task-tracker connection. Export downloads a local JSON file only after an in-app confirmation; nothing is posted externally.
+- **Quick judge path:** after deploying this revision, open the [public app](https://vanisetu-theta.vercel.app/?demo=1), select **Meeting → tasks**, then **Run 1-minute scripted demo**. The modal marks scripted material; use Worker / Local hold-to-talk for a live conversation. Wispr is labeled as live only when its API actually supplies the transcript.
+- Implementation: [meeting.ts](src/lib/meeting.ts), [MeetingAgentModal.tsx](src/components/MeetingAgentModal.tsx), [meeting browser test](tests/meeting.mjs).
 
 ---
 
@@ -244,7 +257,7 @@ Open **http://localhost:3000** (runs [server.mjs](server.mjs) via [Dockerfile](D
 <details>
 <summary><strong>3. Optional Zero-Setup Keys (Server Proxy <code>WISPR_API_KEY</code> / <code>.env.local</code> / Settings)</strong></summary>
 
-For production deployments (Vercel or Docker), set **server-side** environment variables (`WISPR_API_KEY`, `LLM_API_KEY`) so secrets never touch the browser bundle; [proxy.ts](src/lib/proxy.ts) detects `/api/health` automatically when no personal key is saved. For standalone APK builds or local demos, build-time `VITE_*` defaults are read in [storage.ts](src/lib/storage.ts) and typed in [vite-env.d.ts](src/vite-env.d.ts), while still honoring overrides saved in **Settings** (`vanisetu.settings.v1`):
+For production deployments (Vercel or Docker), set **server-side** environment variables (`WISPR_API_KEY`, `LLM_API_KEY`) so secrets never touch the browser bundle; [proxy.ts](src/lib/proxy.ts) detects `/api/health` automatically when no personal key is saved. Health reports `unconfigured` or `not-tested` from configuration alone; **Test configured server providers** runs an explicit, low-cost preflight (Wispr empty-audio auth check, one-token LLM request, Whisper host `/models` check). It can report `working`, `invalid`, or `unavailable`; TTS remains `not-tested` because this build does not issue a potentially billable test utterance. User-entered keys can be tested from their Settings status indicator. For standalone APK builds or local demos, build-time `VITE_*` defaults are read in [storage.ts](src/lib/storage.ts) and typed in [vite-env.d.ts](src/vite-env.d.ts), while still honoring overrides saved in **Settings** (`vanisetu.settings.v1`):
 
 ```bash
 cp .env.example .env.local
@@ -293,35 +306,24 @@ Native integrations configured in [capacitor.config.ts](capacitor.config.ts) & [
 
 ---
 
-## 🎙️ Wispr Flow Build Proof & 20-Sentence Benchmark
+## 🎙️ Wispr Flow Demo & Benchmark Status
 
-For Round 3 judge verification, open the app with **`?demo=1`** to preload a sample Bhojpuri ↔ Tamil bridge state, follow [submission/judge-script.md](submission/judge-script.md), or view the 5-slide 16:9 presentation at [submission/pitch-deck.html](submission/pitch-deck.html) ([PDF](submission/vanisetu-pitch-deck.pdf)).
+For a quick judge walkthrough, open the app with **`?demo=1`** to preload a sample Bhojpuri ↔ Tamil conversation, open **Meeting → tasks**, then run the clearly labeled **1-minute scripted demo**. For live speech, use the Worker and Local talk buttons; only a transcript actually returned by Wispr receives the live Wispr label. See [submission/judge-script.md](submission/judge-script.md), or view the presentation at [submission/pitch-deck.html](submission/pitch-deck.html) ([PDF](submission/vanisetu-pitch-deck.pdf)).
 
-### Submission Proof Checklist *(Populate Live Artifacts Before Finale)*
+### Evidence Included in This Repository
 
-- [ ] **Wispr Flow Word-Count Screenshot**: attach a real screenshot from your own Wispr Flow account. Do not claim or imply a word count until the image is stored in `submission/`.
-- [ ] **90-Second Phone-Shot Demo + Build Video**: attach a real recorded video URL. Do not present a planned video as recorded.
-- [ ] **Three Dictated Wispr Flow Build/Test Prompts**:
-  1. **Prompt 1 (Worksite Wage + Overtime):** *"अरे भाई, uhh, matlab aaj ki dihadi, umm, 750 rupaye aur do ghante overtime UPI pe bhejna, theek hai?"* → Live hold-to-talk expected: **`Wispr Flow cleaned`** badge, fillers removed, **`₹750`** + **`2h OT`** pills, spoken Tamil translation. If using the Demo menu preview, the card is labelled **`Scripted preview`** and must not be presented as a live Wispr call.
-  2. **Prompt 2 (Scaffold Safety Urgent):** *"ए भैया, मचान ढीला बा आ हेलमेट नइखे, ऊपर चढ़े में डर लागता!"* → Expected: High-urgency `Work & Safety` card in Tamil + large high-contrast **Show** Billboard.
-  3. **Prompt 3 (Chitchat Guardrail):** *"आज मौसम बहुत अच्छा है, चाय पीते हैं"* → Expected: Silent no-match card (never auto-speaks guessed safety or medical advice).
+- The repository includes a clearly labeled scripted preview and automated mocked-provider checks. Neither is evidence of a successful live Wispr call or measured speech accuracy.
+- **No live Wispr benchmark results, account screenshot, or recorded demo video are included.** The app labels scripted previews separately; only a transcript actually returned by Wispr is shown as live.
 
-### 20-Sentence Unscripted Accuracy Log *(4 Worker Languages × 5 Sentences)*
+### Live Benchmark Needed
 
-> Record unscripted natural utterances before finale submission (do not estimate numbers in advance).
-
-| Worker Language | Sentences Tested | Offline `Guided only` (`>= 0.58` / Guarded) | `Wispr Flow + AI` (Meaning Preserved) | Reviewer Notes |
-| :--- | :---: | :---: | :---: | :--- |
-| **Bhojpuri** (`bho` / `hi-IN`) | 5 unscripted | `_ / 5` *(pending run)* | `_ / 5` *(pending live key)* | Check `dihadi`, `thekedar`, Hindi number words |
-| **Hindi** (`hin` / `hi-IN`) | 5 unscripted | `_ / 5` *(pending run)* | `_ / 5` *(pending live key)* | Check noisy fillers + Hinglish mix |
-| **Odia** (`ori` / `or-IN`) | 5 unscripted | `_ / 5` *(pending run)* | `_ / 5` *(pending live key)* | Verify Wispr `or` auto-detect fallback |
-| **Bengali** (`ben` / `bn-IN`) | 5 unscripted | `_ / 5` *(pending run)* | `_ / 5` *(pending live key)* | Check clinic & overtime phrasing |
+No live accuracy or latency figures are reported. To produce defensible results, record 20 unscripted utterances (five each in Bhojpuri, Hindi, Odia, and Bengali) under normal, background-noise, and code-mixed conditions. Keep the audio/transcript evidence and score transcription, meaning preservation, wage/number extraction, end-to-end latency, and fallback outcomes from those actual runs; do not infer results from scripted previews or automated mocks.
 
 ---
 
 ## ✅ Verification & Test Suite
 
-`npm test` is self-contained: it builds the app, starts the built server on the first free port from `4173`, runs all three suites against it with server keys unset, then shuts the server down. `npm run test:all` is an explicit alias.
+`npm test` is self-contained: it builds the app, starts the built server on the first free port from `4173`, runs all seven suites against it with server keys unset, then shuts the server down. `npm run test:all` is an explicit alias.
 
 ```bash
 npm ci
@@ -332,9 +334,13 @@ For a from-scratch check (no `node_modules`, no `dist`): `npm ci && npm run test
 
 | Suite | Checks | What It Verifies |
 | :--- | :---: | :--- |
-| [tests/smoke.mjs](tests/smoke.mjs) | **134** | Responsive layouts (`390×844`, `360×640`, `1280×900`), native-script empty state & hold hints, Caregiver lock (`780ms` / toast `Open`), spoken welcome guide, table-top flip, both 6-turn sample conversations, guide audio previews, feedback & replay, Emergency SOS (`108`/`112` & Kannada TTS), Gemini preset, explicit `Guided only` chip, multi-turn AI history & entity pills, localized quick replies, reload persistence, fullscreen Billboard, Shift Ledger spoken summary & WhatsApp share, spoken Hindi number words (`750`), compound intents, Hinglish urgent matching, `"Did you mean?"` guard (silent no-auto-speak), chitchat rejection, honestly labelled scripted Wispr preview, `?demo=1` preload, two-way PTT, and in-flight cancellation |
+| [tests/smoke.mjs](tests/smoke.mjs) | **145** | Responsive layouts, native-script UI, Caregiver lock, theme/table mode, sample conversations, guides, emergency, settings, text translation, confirmation guard, Shift Log, hold-to-talk, and in-flight cancellation |
 | [tests/wispr.mjs](tests/wispr.mjs) | **24** | Wispr key persistence, `POST` request shape (`Bearer` auth, language mapping, 16 kHz `RIFF` WAV, `VaniSetu` app context), exclusive mic ownership (`__recognitionStarts === 0`), Bharat code-switched `Site terms` pills, latency badge, Tamil TTS output, 401 rejected-key handling, Odia auto-detect retry, and transient outage auto-downgrade to Device speech |
-| [tests/proxy.mjs](tests/proxy.mjs) | **15** | `/api/health`, `/api/wispr`, `/api/translate`, `/api/whisper`, and `/api/tts` proxy routes, server-key injection, conversation history & entity forwarding, CORS header bypass (`x-wispr-key`), `503`/`400`/`404` handling, SPA static routing, and `30 req/min/IP` rate limiter |
+| [tests/proxy.mjs](tests/proxy.mjs) | **19** | `/api/health`, `/api/wispr`, `/api/translate`, `/api/whisper`, and `/api/tts` proxy routes, provider states/preflight, server-key injection, conversation history & entity forwarding, CORS header bypass (`x-wispr-key`), `503`/`400`/`404` handling, SPA static routing, and spend/rate limits |
+| [tests/meeting.mjs](tests/meeting.mjs) | **8** | Meeting extraction, scripted labeling, cross-meeting memory/conflicts, digest, confirmation-gated export, and local persistence |
+| [tests/offline-cache.mjs](tests/offline-cache.mjs) | **10** | AI translation, repeat cache, offline cache behavior, Wispr offline guard, entity-warning cache policy, and saved-phrase persistence/fallback |
+| [tests/autocorrect.mjs](tests/autocorrect.mjs) | **7** | Hybrid transcript correction, Indic/currency preservation, safety edits, and allowlist behavior |
+| [tests/core-upgrades.mjs](tests/core-upgrades.mjs) | **21** | Wage discussed/confirmed/paid transitions, correction, supervisor acknowledgement, persistence, Speech Intelligence metrics/privacy, offline guided labeling, and saved-phrase workflows |
 
 ### Interactive Readiness Checklist
 
@@ -343,8 +349,8 @@ For a from-scratch check (no `node_modules`, no `dist`): `npm ci && npm run test
 - [x] `localStorage` conversation persistence + structured Shift Ledger (spoken readout & WhatsApp share) + lazy-loaded modal code-splitting (`~46 kB` gzip main chunk)
 - [x] Localized native-script UI cues, Caregiver lock on Settings, `?demo=1` preload, guide audio previews, and 1-tap quick replies across all 11 Indian languages
 - [x] Capacitor 8 Android shell configured for `ai.vanisetu.app` / `VaniSetu` and synced via `npm run android:sync`
-- [x] 202 / 202 automated checks passing (`smoke.mjs` + `wispr.mjs` + `proxy.mjs` + `offline-cache.mjs`)
-- [ ] Add `WISPR_API_KEY` (server) or `VITE_WISPR_API_KEY` (`.env.local` for APK), complete the 20-sentence live benchmark table, and attach your Flow screenshot + 90s demo video before Round 3 presentation
+- [x] 234 / 234 automated checks passing (`145 + 24 + 19 + 8 + 10 + 7 + 21`), verified with `npm test`
+- [ ] Run and publish the live 20-utterance Wispr benchmark and attach genuine account/demo evidence; no live benchmark result is claimed here
 
 ---
 
@@ -371,7 +377,7 @@ vanisetu/
 │   │   ├── TextTrialPopup.tsx   Right-edge homepage text trial with worker-language samples
 │   │   ├── BillboardModal.tsx   Fullscreen high-contrast placard for noisy environments
 │   │   ├── ShiftLogModal.tsx    Categorized session log with clipboard copy & .txt receipt
-│   │   ├── GuidesSheet.tsx      Work / Health / Pay picture guide tabs
+│   │   ├── GuidesSheet.tsx      Work / Health / Pay / Saved phrase tabs
 │   │   ├── SettingsDrawer.tsx   Wispr/LLM/Whisper keys, voice check, clear keys
 │   │   ├── SimulateModal.tsx    Two 6-turn sample conversations
 │   │   └── EmergencyOverlay.tsx Fullscreen SOS + alarm + 108/112 dialing
@@ -395,9 +401,13 @@ vanisetu/
 ├── tests/
 │   ├── chrome.mjs               Cross-platform browser finder + speech synthesis/recognition stubs
 │   ├── run-all.mjs              Self-contained server + suite runner (`npm test`)
-│   ├── smoke.mjs                137 E2E browser checks
+│   ├── smoke.mjs                145 E2E browser checks
 │   ├── wispr.mjs                24 Wispr Flow API, Odia retry & outage fallback checks
-│   └── proxy.mjs                15 server proxy (/api/*) & rate-limiter checks
+│   ├── proxy.mjs                19 server proxy (/api/*) & provider-state checks
+│   ├── meeting.mjs              8 meeting-to-execution checks
+│   ├── offline-cache.mjs        10 offline cache & saved phrase checks
+│   ├── autocorrect.mjs          7 hybrid transcript correction checks
+│   └── core-upgrades.mjs        21 wage, inspector, privacy & saved phrase checks
 ├── submission/
 │   ├── pitch-deck.html          5-slide 16:9 widescreen HTML pitch deck
 │   ├── judge-script.md          1-page Round 3 judge script + offline backup plan
