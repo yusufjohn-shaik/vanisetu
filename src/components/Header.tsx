@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
-import { BookOpen, ChevronDown, Globe, LockKeyhole, Play, Settings, Siren, Square } from 'lucide-react'
+import { BookOpen, ChevronDown, Globe, HelpCircle, LockKeyhole, Play, Settings, Siren, Square } from 'lucide-react'
 import { LANGUAGES, type LangCode } from '../data/languages'
+import { getTourUiCopy } from '../data/tourLines'
 import { UI_STRINGS } from '../data/uiStrings'
 import { VaniSetuLogo, FaceToFaceIcon } from './Icon'
 import { hapticTap } from '../lib/haptics'
@@ -9,6 +10,7 @@ interface HeaderProps {
   demoRunning: boolean
   flipped: boolean
   uiLang: LangCode
+  showReplayTour?: boolean
   onToggleFlip: () => void
   onSimulate: () => void
   onStopDemo: () => void
@@ -17,12 +19,14 @@ interface HeaderProps {
   onSettings: () => void
   onSettingsTap: () => void
   onOpenUiLang: () => void
+  onReplayTour?: () => void
 }
 
 export function Header({
   demoRunning,
   flipped,
   uiLang,
+  showReplayTour = false,
   onToggleFlip,
   onSimulate,
   onStopDemo,
@@ -31,8 +35,10 @@ export function Header({
   onSettings,
   onSettingsTap,
   onOpenUiLang,
+  onReplayTour,
 }: HeaderProps) {
   const ui = UI_STRINGS[uiLang]
+  const tourCopy = getTourUiCopy(uiLang)
   const currentUiLang = LANGUAGES[uiLang]
   const holdTimerRef = useRef<number | null>(null)
   const heldOpenRef = useRef(false)
@@ -112,6 +118,7 @@ export function Header({
         <button
           type="button"
           className="header-btn guides-btn"
+          data-tour-target="header-guides"
           onClick={onGuides}
           title="Open picture guides"
           aria-label="Guides — Open picture guides"
@@ -119,6 +126,21 @@ export function Header({
           <BookOpen size={16} />
           <span className="header-btn-label">{ui.headerGuides}</span>
         </button>
+
+        {showReplayTour && onReplayTour && (
+          <button
+            type="button"
+            className="header-btn icon-only-btn tour-replay-header-btn"
+            onClick={() => {
+              void hapticTap('light')
+              onReplayTour()
+            }}
+            title={tourCopy.replayTour}
+            aria-label={`Replay tour — ${tourCopy.replayTour}`}
+          >
+            <HelpCircle size={16} />
+          </button>
+        )}
 
         <button
           type="button"

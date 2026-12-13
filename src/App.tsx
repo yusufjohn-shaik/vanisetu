@@ -7,6 +7,7 @@ import { TextTrialPopup } from './components/TextTrialPopup'
 import { Toast, type ToastData } from './components/Toast'
 import { IntroStage } from './components/IntroStage'
 import { IntroLanguageModal } from './components/IntroLanguageModal'
+import { TourOverlay } from './components/TourOverlay'
 
 const GuidesSheet = lazy(() => import('./components/GuidesSheet').then((m) => ({ default: m.GuidesSheet })))
 const SettingsDrawer = lazy(() =>
@@ -72,6 +73,15 @@ import {
   type SavedPhrase,
   type ThemeMode,
 } from './lib/storage'
+import {
+  TOUR_AUTO_START_MS,
+  advanceTourState,
+  createInitialTourState,
+  isTourSuppressedByUrl,
+  markTourSeen,
+  skipTourState,
+  startTourState,
+} from './lib/tour'
 
 type SheetName = 'guides' | 'settings' | 'simulate' | 'shift-log' | null
 
@@ -161,6 +171,8 @@ export default function App() {
   })
   const [wisprBypassed, setWisprBypassed] = useState(false)
   const [offline, setOffline] = useState<boolean>(isDeviceOffline)
+  const tourSuppressed = useRef(isTourSuppressedByUrl()).current
+  const [tour, setTour] = useState(() => createInitialTourState(initialPrefs.uiLang))
 
   const talkRef = useRef<TalkSession | null>(null)
   const turnSeqRef = useRef(0)
@@ -169,7 +181,10 @@ export default function App() {
   const mountedRef = useRef(true)
   const speakingRef = useRef<string | null>(null)
   const toastTimerRef = useRef<number | null>(null)
+  const tourAutoTimerRef = useRef<number | null>(null)
+  const tourBlockedRef = useRef(false)
 
+  const tourActive = tour.tourStep > 0
   const demoRunning = Boolean(demo)
   const nativeApp = isNativeApp()
   const wisprProxy = !nativeApp && !settings.wisprKey.trim() && serverCaps.wispr
@@ -328,7 +343,8 @@ export default function App() {
   }
 
   const startTalk = async (side: Side) => {
-    if (talkRef.current || processingSide || demoRunning || emergencyOpen) return
+    cancelPendingTourAutoStart()
+    if (talkRef.current || processingSide || demoRunning || emergencyOpen || tourActive) return
     dismissToast()
     const canRecognize = isDeviceRecognitionSupported()
     const canCapture = wisprReady || whisperReady
@@ -687,6 +703,7 @@ export default function App() {
   }
 
   const openGuides = () => {
+    cancelPendingTourAutoStart()
     dismissToast()
     cancelActiveTalk()
     if (demoRunning) stopDemo(false)
@@ -695,6 +712,7 @@ export default function App() {
   }
 
   const openSettings = () => {
+    cancelPendingTourAutoStart()
     dismissToast()
     cancelActiveTalk()
     if (demoRunning) stopDemo(false)
@@ -709,7 +727,53 @@ export default function App() {
     })
   }
 
+  const cancelPendingTourAutoStart = useCallback(() => {
+    if (tourAutoTimerRef.current !== null) {
+      window.clearTimeout(tourAutoTimerRef.current)
+      tourAutoTimerRef.current = null
+    }
+  }, [])
+
+  const scheduleTourAutoStart = useCallback(
+    (lang: LangCode) => {
+      cancelPendingTourAutoStart()
+      if (tourSuppressed) return
+      tourAutoTimerRef.current = window.setTimeout(() => {
+        tourAutoTimerRef.current = null
+        if (!mountedRef.current || tourBlockedRef.current) return
+        setTour((current) => {
+          if (current.hasSeenTour[lang] || current.tourStep > 0) return current
+          return startTourState(current, lang)
+        })
+      }, TOUR_AUTO_START_MS)
+    },
+    [cancelPendingTourAutoStart, tourSuppressed],
+  )
+
+  const handleAdvanceTour = useCallback(() => {
+    setTour((current) => {
+      const { next, completed } = advanceTourState(current)
+      if (completed) {
+        markTourSeen(current.tourLang, 4, false)
+      }
+      return next
+    })
+  }, [])
+
+  const handleSkipTour = useCallback(() => {
+    setTour((current) => {
+      if (current.tourStep === 0) return current
+      markTourSeen(current.tourLang, 4, true)
+      return skipTourState(current)
+    })
+  }, [])
+
+  const handleTourHindiFallback = useCallback(() => {
+    setTour((current) => (current.usedHindiFallback ? current : { ...current, usedHindiFallback: true }))
+  }, [])
+
   const openUiLangPicker = () => {
+    cancelPendingTourAutoStart()
     dismissToast()
     cancelActiveTalk()
     if (demoRunning) stopDemo(false)
@@ -722,20 +786,47 @@ export default function App() {
     setLangPickerOpen(false)
     setIntroVisible(false)
     showToast(`${UI_STRINGS[lang].changeUiLang}: ${LANGUAGES[lang].native}`, 'success')
+    if (!tourSuppressed && !tour.hasSeenTour[lang]) {
+      scheduleTourAutoStart(lang)
+    } else {
+      cancelPendingTourAutoStart()
+    }
   }
 
   const handleCloseLangPicker = () => {
+    const wasIntro = introVisible
     setLangPickerOpen(false)
     if (introVisible) setIntroVisible(false)
+    if (wasIntro && !tourSuppressed && !tour.hasSeenTour[uiLang]) {
+      scheduleTourAutoStart(uiLang)
+    }
   }
 
   const handleReplayIntro = () => {
+    cancelPendingTourAutoStart()
     setLangPickerOpen(false)
     setIntroVisible(true)
     setIntroReplaySignal((n) => n + 1)
   }
 
+  const handleReplayTour = useCallback(() => {
+    if (tourSuppressed) return
+    cancelPendingTourAutoStart()
+    dismissToast()
+    cancelActiveTalk()
+    if (demoRunning) stopDemo(false)
+    stopSpeaking()
+    setSheet(null)
+    setLangPickerOpen(false)
+    setIntroVisible(false)
+    setEmergencyOpen(false)
+    setBillboardMessage(null)
+    setTextTrialOpen(false)
+    setTour((current) => startTourState(current, uiLang))
+  }, [cancelPendingTourAutoStart, demoRunning, tourSuppressed, uiLang])
+
   const openSimulate = () => {
+    cancelPendingTourAutoStart()
     dismissToast()
     cancelActiveTalk()
     if (demoRunning) stopDemo(false)
@@ -744,6 +835,7 @@ export default function App() {
   }
 
   const openEmergency = () => {
+    cancelPendingTourAutoStart()
     dismissToast()
     cancelActiveTalk()
     if (demoRunning) stopDemo(false)
@@ -1229,10 +1321,11 @@ export default function App() {
   }, [theme, nativeApp])
 
   useEffect(() => {
-    const modalOpen = Boolean(sheet) || emergencyOpen || Boolean(billboardMessage) || introVisible || langPickerOpen
+    const modalOpen =
+      Boolean(sheet) || emergencyOpen || Boolean(billboardMessage) || introVisible || langPickerOpen || tourActive
     document.body.classList.toggle('modal-open', modalOpen)
     return () => document.body.classList.remove('modal-open')
-  }, [sheet, emergencyOpen, billboardMessage, introVisible, langPickerOpen])
+  }, [sheet, emergencyOpen, billboardMessage, introVisible, langPickerOpen, tourActive])
 
   useEffect(() => {
     mountedRef.current = true
@@ -1247,6 +1340,7 @@ export default function App() {
       stopAlarm()
       tts.stop()
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+      if (tourAutoTimerRef.current !== null) window.clearTimeout(tourAutoTimerRef.current)
     }
   }, [])
 
@@ -1305,9 +1399,29 @@ export default function App() {
     startTalk,
     stopTalk,
     blocked: Boolean(
-      introVisible || langPickerOpen || emergencyOpen || sheet || textTrialOpen || billboardMessage || demoRunning,
+      introVisible ||
+        langPickerOpen ||
+        emergencyOpen ||
+        sheet ||
+        textTrialOpen ||
+        billboardMessage ||
+        demoRunning ||
+        tourActive,
     ),
   }
+
+  tourBlockedRef.current = Boolean(
+    introVisible ||
+      langPickerOpen ||
+      emergencyOpen ||
+      sheet ||
+      textTrialOpen ||
+      billboardMessage ||
+      demoRunning ||
+      listeningSide ||
+      processingSide ||
+      tourActive,
+  )
 
   useEffect(() => {
     const onHardwarePtt = (event: Event) => {
@@ -1337,6 +1451,10 @@ export default function App() {
     let disposed = false
     let handle: { remove: () => Promise<void> } | null = null
     void CapacitorApp.addListener('backButton', () => {
+      if (tourActive) {
+        handleSkipTour()
+        return
+      }
       if (textTrialOpen) {
         setTextTrialOpen(false)
         return
@@ -1380,9 +1498,20 @@ export default function App() {
       if (handle) void handle.remove()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nativeApp, textTrialOpen, emergencyOpen, sheet, demoRunning, billboardMessage, langPickerOpen, introVisible])
+  }, [
+    nativeApp,
+    textTrialOpen,
+    emergencyOpen,
+    sheet,
+    demoRunning,
+    billboardMessage,
+    langPickerOpen,
+    introVisible,
+    tourActive,
+  ])
 
-  const talkDisabled = demoRunning || Boolean(processingSide) || emergencyOpen || introVisible || langPickerOpen
+  const talkDisabled =
+    demoRunning || Boolean(processingSide) || emergencyOpen || introVisible || langPickerOpen || tourActive
 
   const openIntroLangPicker = useCallback(() => {
     setLangPickerOpen(true)
@@ -1431,11 +1560,16 @@ export default function App() {
   )
 
   const anyOverlayOpen =
-    introVisible || langPickerOpen || emergencyOpen || Boolean(sheet) || Boolean(billboardMessage)
+    introVisible || langPickerOpen || emergencyOpen || Boolean(sheet) || Boolean(billboardMessage) || tourActive
 
   return (
     <div className={`app-shell ${flipped ? 'table-mode' : 'handheld-mode'}`}>
-      <div className="app-workspace" inert={anyOverlayOpen || undefined}>
+      <div
+        className="app-workspace"
+        inert={anyOverlayOpen || undefined}
+        onPointerDownCapture={cancelPendingTourAutoStart}
+        onKeyDownCapture={cancelPendingTourAutoStart}
+      >
         <a className="skip-link" href="#talk-dock">
           {UI_EXTRA[uiLang].skipToTalk}
         </a>
@@ -1444,6 +1578,7 @@ export default function App() {
           demoRunning={demoRunning}
           flipped={flipped}
           uiLang={uiLang}
+          showReplayTour={!tourSuppressed && Boolean(tour.hasSeenTour[uiLang])}
           onToggleFlip={toggleFlip}
           onSimulate={openSimulate}
           onStopDemo={() => stopDemo()}
@@ -1452,6 +1587,7 @@ export default function App() {
           onSettings={openSettings}
           onSettingsTap={requestSettings}
           onOpenUiLang={openUiLangPicker}
+          onReplayTour={handleReplayTour}
         />
 
         <main className="app-stage" aria-label="VaniSetu voice walkie-talkie">
@@ -1520,7 +1656,7 @@ export default function App() {
 
       <TextTrialPopup
         open={textTrialOpen}
-        suspended={introVisible || langPickerOpen || emergencyOpen || Boolean(sheet)}
+        suspended={introVisible || langPickerOpen || emergencyOpen || Boolean(sheet) || tourActive}
         workerLang={workerLang}
         localLang={localLang}
         onOpenChange={setTextTrialOpen}
@@ -1547,7 +1683,19 @@ export default function App() {
         onSelectLang={handleSelectUiLang}
         onClose={handleCloseLangPicker}
         onReplayIntro={handleReplayIntro}
+        onReplayTour={tourSuppressed ? undefined : handleReplayTour}
       />
+
+      {!tourSuppressed && (
+        <TourOverlay
+          step={tour.tourStep}
+          lang={tour.tourLang}
+          autoSkipAfterMs={tour.autoSkipAfterMs}
+          onAdvance={handleAdvanceTour}
+          onSkip={handleSkipTour}
+          onHindiFallback={handleTourHindiFallback}
+        />
+      )}
 
       <Suspense fallback={null}>
         {mountedModals.guides && (
@@ -1578,10 +1726,12 @@ export default function App() {
             workerLang={workerLang}
             localLang={localLang}
             uiLang={uiLang}
+            tourUsedHindiFallback={tour.usedHindiFallback}
             onClose={() => setSheet(null)}
             onSave={handleSaveSettings}
             onThemeChange={setTheme}
             onOpenUiLang={openUiLangPicker}
+            onReplayTour={tourSuppressed ? undefined : handleReplayTour}
             onClearChat={handleClearChat}
           />
         )}

@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
-import { ArrowRight, Check, Globe, RotateCcw, Volume2, X } from 'lucide-react'
+import { ArrowRight, Check, Compass, Globe, RotateCcw, Volume2, X } from 'lucide-react'
 import { LANGUAGES, type LangCode } from '../data/languages'
+import { getTourUiCopy } from '../data/tourLines'
 import { UI_STRINGS } from '../data/uiStrings'
 import { EASE_OUT, SPRING_GENTLE } from './MotionProvider'
 import { hapticTap } from '../lib/haptics'
@@ -14,6 +15,7 @@ interface IntroLanguageModalProps {
   onSelectLang: (lang: LangCode) => void
   onClose: () => void
   onReplayIntro: () => void
+  onReplayTour?: () => void
 }
 
 const DISPLAY_LANG_ORDER: LangCode[] = [
@@ -36,6 +38,7 @@ export function IntroLanguageModal({
   onSelectLang,
   onClose,
   onReplayIntro,
+  onReplayTour,
 }: IntroLanguageModalProps) {
   const cardRef = useRef<HTMLDivElement | null>(null)
   const restoreFocusRef = useRef<HTMLElement | null>(null)
@@ -189,17 +192,33 @@ export function IntroLanguageModal({
               </div>
 
               <footer className="intro-picker-foot">
-                <button
-                  type="button"
-                  className="intro-replay-btn"
-                  onClick={() => {
-                    void hapticTap('light')
-                    onReplayIntro()
-                  }}
-                >
-                  <RotateCcw size={13} aria-hidden="true" />
-                  <span>{ui.replayIntro}</span>
-                </button>
+                <div className="intro-foot-secondary">
+                  <button
+                    type="button"
+                    className="intro-replay-btn"
+                    onClick={() => {
+                      void hapticTap('light')
+                      onReplayIntro()
+                    }}
+                  >
+                    <RotateCcw size={13} aria-hidden="true" />
+                    <span>{ui.replayIntro}</span>
+                  </button>
+                  {onReplayTour && (
+                    <button
+                      type="button"
+                      className="intro-replay-btn intro-replay-tour-btn"
+                      onClick={() => {
+                        void hapticTap('light')
+                        onReplayTour()
+                      }}
+                      aria-label={`Replay tour — ${getTourUiCopy(uiLang).replayTour}`}
+                    >
+                      <Compass size={13} aria-hidden="true" />
+                      <span>{getTourUiCopy(uiLang).replayTour}</span>
+                    </button>
+                  )}
+                </div>
                 <button
                   type="button"
                   className="intro-continue-btn"

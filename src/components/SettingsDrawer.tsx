@@ -3,6 +3,7 @@ import {
   AudioLines,
   Check,
   Cloud,
+  Compass,
   Eye,
   EyeOff,
   Globe,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react'
 import { LANGUAGES, SIDE_LABEL, VOICE_TEST_PHRASES, type LangCode } from '../data/languages'
 import { GUIDE_SCENARIOS, SCENARIOS } from '../data/scenarios'
+import { getTourUiCopy } from '../data/tourLines'
 import { isNativeApp } from '../lib/platform'
 import { tts, type VoiceOption } from '../lib/tts'
 import { SITE_DICTIONARY } from '../lib/wispr'
@@ -36,10 +38,12 @@ interface SettingsDrawerProps {
   workerLang: LangCode
   localLang: LangCode
   uiLang: LangCode
+  tourUsedHindiFallback?: boolean
   onClose: () => void
   onSave: (settings: ApiSettings) => void
   onThemeChange: (theme: ThemeMode) => void
   onOpenUiLang: () => void
+  onReplayTour?: () => void
   onClearChat: () => void
 }
 
@@ -124,10 +128,12 @@ export function SettingsDrawer({
   workerLang,
   localLang,
   uiLang,
+  tourUsedHindiFallback = false,
   onClose,
   onSave,
   onThemeChange,
   onOpenUiLang,
+  onReplayTour,
   onClearChat,
 }: SettingsDrawerProps) {
   const [draft, setDraft] = useState<ApiSettings>(settings)
@@ -324,7 +330,7 @@ export function SettingsDrawer({
 
   const loadVoices = async (): Promise<Partial<Record<LangCode, VoiceOption[]>>> => {
     await tts.refreshVoiceList()
-    const langs = Array.from(new Set([workerLang, localLang]))
+    const langs = Array.from(new Set([workerLang, localLang, uiLang]))
     const entries = await Promise.all(
       langs.map(async (code) => [code, await tts.getAvailableVoices(code)] as const),
     )
@@ -355,6 +361,9 @@ export function SettingsDrawer({
 
   const worker = LANGUAGES[workerLang]
   const local = LANGUAGES[localLang]
+  const tourCopy = getTourUiCopy(uiLang)
+  const uiVoiceMissing = uiLang !== 'hin' && !tts.hasNativeVoice(uiLang) && !tts.isCloudTtsEnabled()
+  const showTourHindiDisclosure = tourUsedHindiFallback || uiVoiceMissing
   const wisprStatus = statusFor('wispr')
   const llmStatus = statusFor('llm')
   const speechStatus = statusFor('speech')
@@ -452,6 +461,36 @@ export function SettingsDrawer({
             <span>App display language</span>
             <strong>{LANGUAGES[uiLang].native}</strong>
           </button>
+
+          {onReplayTour && (
+            <div className="tour-settings-card">
+              <div className="tour-settings-row">
+                <div className="tour-settings-copy">
+                  <strong>Spoken walk-through</strong>
+                  <small>4-step voice tour in {LANGUAGES[uiLang].native}</small>
+                </div>
+                <button
+                  type="button"
+                  className="tour-replay-settings-btn"
+                  onClick={() => {
+                    void hapticTap('light')
+                    onClose()
+                    onReplayTour()
+                  }}
+                >
+                  <Compass size={14} aria-hidden="true" />
+                  <span>{tourCopy.replayTour}</span>
+                </button>
+              </div>
+              {showTourHindiDisclosure && (
+                <p className="tour-voice-disclosure" role="note">
+                  {tourUsedHindiFallback
+                    ? tourCopy.hindiFallbackNote(uiLang)
+                    : `Your phone cannot speak ${LANGUAGES[uiLang].name}. Bundled audio plays offline; if unavailable, the tour uses Hindi instead.`}
+                </p>
+              )}
+            </div>
+          )}
         </section>
 
         <section className="settings-section">

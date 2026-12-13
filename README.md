@@ -6,7 +6,7 @@
 
 Hold one button and speak in **Bhojpuri, Hindi, Odia, or Bengali** — the other person hears clear **Tamil, Kannada, Malayalam, Marathi, or Gujarati** spoken aloud, shown in large high-contrast script with Roman phonetics, and logged for shift accountability.
 
-**No reading. No typing. Works offline out of the box.**
+**No typing required — no reading required where a native or bundled spoken voice is available (with Hindi fallback & Settings disclosure otherwise). Works offline out of the box.**
 
 **[▶ Live app](https://vanisetu-theta.vercel.app/?demo=1)** · **[📱 Android APK](https://vanisetu-theta.vercel.app/apk)** · **[Code](https://github.com/yusufjohn-shaik/vanisetu)** · **[Judge script](submission/judge-script.md)**
 
@@ -14,7 +14,7 @@ Hold one button and speak in **Bhojpuri, Hindi, Odia, or Bengali** — the other
 [![Scenarios](https://img.shields.io/badge/Offline%20Scenarios-40%20Built--In%20(31%20Guides)-0f766e?style=flat-square)](#-interactive-field-scenario-catalog)
 [![Wispr Flow](https://img.shields.io/badge/Speech%20AI-Wispr%20Flow%20%2B%20Device%20Fallback-171512?style=flat-square)](#-architecture--resilience-pipeline)
 [![Android](https://img.shields.io/badge/Mobile-Capacitor%208%20Android-34d399?style=flat-square)](#-launch--build-paths)
-[![Playwright](https://img.shields.io/badge/Checks-202%20Passing-15803d?style=flat-square)](#-verification--test-suite)
+[![Playwright](https://img.shields.io/badge/Checks-234%20Passing-15803d?style=flat-square)](#-verification--test-suite)
 
 [Architecture](#-architecture--resilience-pipeline) ·
 [Feature Explorer](#-interactive-feature-explorer) ·
@@ -83,6 +83,7 @@ Click any module below to inspect how it works and jump straight to its implemen
 
 - **Twin Hold-to-Talk Capsules**: Color-coded Worker (`#F59E0B` amber) and Local (`#14B8A6` teal) touch targets with native-script instructions (`दबा के बोलीं` / `அழுத்திப் பேசுங்க`) and audio-reactive `OrganicWaveform` halos ([TalkButton.tsx](src/components/TalkButton.tsx), [VoiceDock.tsx](src/components/VoiceDock.tsx)).
 - **Localized Zero-Literacy UI, Spoken Guide & Caregiver Lock**: Empty state headline, category tabs (`Work`/`Health`/`Pay`), feedback controls, and picture-guide audio previews localize into all 11 languages ([uiStrings.ts](src/data/uiStrings.ts), [GuidesSheet.tsx](src/components/GuidesSheet.tsx)), alongside a spoken onboarding guide (`welcomePrompt` in [languages.ts](src/data/languages.ts)) and a **780 ms Caregiver long-press** (plus toast `Open` action) gating Settings so workers never accidentally change keys ([Header.tsx](src/components/Header.tsx)).
+- **Spoken 4-Step Spotlight Walk-Through (Phase 2)**: After picking an unseen UI language, [TourOverlay.tsx](src/components/TourOverlay.tsx) and [tour.ts](src/lib/tour.ts) auto-start a 4-step spotlight tour in that language (Worker talk button → Local talk button → Translation card → Picture Guides) backed by 44 human-sounding neural Opus clips ([tourLines.ts](src/data/tourLines.ts), [bundledAudio.ts](src/data/bundledAudio.ts)). Includes tap-to-advance, Skip, 30s auto-skip, `vanisetu.tour.v1` per-language persistence, `?demo=1` suppression, Replay buttons in Header/Settings/Language Picker, and an explicit Settings disclosure if a device falls back to Hindi.
 - **180° Table-Top Flip Mode**: One tap in [Header.tsx](src/components/Header.tsx) rotates the Local talk zone 180° for face-to-face conversations across a desk or counter ([TalkZone.tsx](src/components/TalkZone.tsx)).
 
 </details>
@@ -332,7 +333,8 @@ For a from-scratch check (no `node_modules`, no `dist`): `npm ci && npm run test
 
 | Suite | Checks | What It Verifies |
 | :--- | :---: | :--- |
-| [tests/smoke.mjs](tests/smoke.mjs) | **134** | Responsive layouts (`390×844`, `360×640`, `1280×900`), native-script empty state & hold hints, Caregiver lock (`780ms` / toast `Open`), spoken welcome guide, table-top flip, both 6-turn sample conversations, guide audio previews, feedback & replay, Emergency SOS (`108`/`112` & Kannada TTS), Gemini preset, explicit `Guided only` chip, multi-turn AI history & entity pills, localized quick replies, reload persistence, fullscreen Billboard, Shift Ledger spoken summary & WhatsApp share, spoken Hindi number words (`750`), compound intents, Hinglish urgent matching, `"Did you mean?"` guard (silent no-auto-speak), chitchat rejection, honestly labelled scripted Wispr preview, `?demo=1` preload, two-way PTT, and in-flight cancellation |
+| [tests/smoke.mjs](tests/smoke.mjs) | **149** | Responsive layouts (`390×844`, `360×640`, `1280×900`), native-script empty state & hold hints, Caregiver lock (`780ms` / toast `Open`), spoken welcome guide, table-top flip, both 6-turn sample conversations, guide audio previews, feedback & replay, Emergency SOS (`108`/`112` & Kannada TTS), Gemini preset, explicit `Guided only` chip, multi-turn AI history & entity pills, localized quick replies, reload persistence, fullscreen Billboard, Shift Ledger spoken summary & WhatsApp share, spoken Hindi number words (`750`), compound intents, Hinglish urgent matching, `"Did you mean?"` guard (silent no-auto-speak), chitchat rejection, honestly labelled scripted Wispr preview, `?demo=1` preload, two-way PTT, and in-flight cancellation |
+| [tests/tour.mjs](tests/tour.mjs) | **26** | All 44 neural tour Opus clips, auto-start after unseen language pick, tap-to-advance `1→4`, Skip, `vanisetu.tour.v1` per-language persistence, no tour on returning visits, Replay from Header/Settings/Intro modal, language-switch re-trigger, `?demo=1` suppression, bundled Opus playback when browser voice missing, and Hindi fallback + Settings disclosure |
 | [tests/wispr.mjs](tests/wispr.mjs) | **24** | Wispr key persistence, `POST` request shape (`Bearer` auth, language mapping, 16 kHz `RIFF` WAV, `VaniSetu` app context), exclusive mic ownership (`__recognitionStarts === 0`), Bharat code-switched `Site terms` pills, latency badge, Tamil TTS output, 401 rejected-key handling, Odia auto-detect retry, and transient outage auto-downgrade to Device speech |
 | [tests/proxy.mjs](tests/proxy.mjs) | **15** | `/api/health`, `/api/wispr`, `/api/translate`, `/api/whisper`, and `/api/tts` proxy routes, server-key injection, conversation history & entity forwarding, CORS header bypass (`x-wispr-key`), `503`/`400`/`404` handling, SPA static routing, and `30 req/min/IP` rate limiter |
 
@@ -343,7 +345,7 @@ For a from-scratch check (no `node_modules`, no `dist`): `npm ci && npm run test
 - [x] `localStorage` conversation persistence + structured Shift Ledger (spoken readout & WhatsApp share) + lazy-loaded modal code-splitting (`~46 kB` gzip main chunk)
 - [x] Localized native-script UI cues, Caregiver lock on Settings, `?demo=1` preload, guide audio previews, and 1-tap quick replies across all 11 Indian languages
 - [x] Capacitor 8 Android shell configured for `ai.vanisetu.app` / `VaniSetu` and synced via `npm run android:sync`
-- [x] 202 / 202 automated checks passing (`smoke.mjs` + `wispr.mjs` + `proxy.mjs` + `offline-cache.mjs`)
+- [x] 234 / 234 automated checks passing (`smoke.mjs` + `tour.mjs` + `wispr.mjs` + `proxy.mjs` + `offline-cache.mjs` + `autocorrect.mjs`)
 - [ ] Add `WISPR_API_KEY` (server) or `VITE_WISPR_API_KEY` (`.env.local` for APK), complete the 20-sentence live benchmark table, and attach your Flow screenshot + 90s demo video before Round 3 presentation
 
 ---

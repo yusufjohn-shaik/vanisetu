@@ -117,6 +117,7 @@ export function TalkButton({
       <m.button
         type="button"
         className={`talk-button ${listening ? 'is-active' : ''}`}
+        data-tour-target={side === 'labour' ? 'worker-talk' : 'local-talk'}
         aria-label={`${language.native} — ${roleLabel} · ${language.holdHint}. Hold to talk in ${language.name}. Release to translate into ${target.name}.`}
         aria-pressed={listening}
         disabled={disabled || processing || demoActive}

@@ -190,7 +190,7 @@ export function ChatFeed({
               <OrganicWaveform active={false} color="#D97706" secondaryColor="#14B8A6" />
             </div>
 
-            <div className="empty-copy">
+            <div className="empty-copy" data-tour-target="translation-stage">
               {wisprReady ? (
                 <div className="wispr-hero-pill is-ready">
                   <AudioLines size={13} />
@@ -219,7 +219,7 @@ export function ChatFeed({
                 <Play size={14} fill="currentColor" />
                 {ui.trySample}
               </button>
-              <button type="button" className="mini-action" onClick={onOpenGuides}>
+              <button type="button" className="mini-action" data-tour-target="guides-entry" onClick={onOpenGuides}>
                 <BookOpen size={14} />
                 {ui.pictureGuides}
               </button>
@@ -237,7 +237,7 @@ export function ChatFeed({
               </button>
             </div>
 
-            <div className="quick-try-row" aria-label="Quick phrase starters">
+            <div className="quick-try-row" data-tour-target="guides-grid" aria-label="Quick phrase starters">
               {QUICK_STARTERS.map((id) => {
                 const scenario = SCENARIO_BY_ID[id]
                 if (!scenario) return null

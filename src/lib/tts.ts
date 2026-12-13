@@ -7,6 +7,7 @@ export interface SpeakOptions {
   rate?: number
   pitch?: number
   volume?: number
+  preferBundled?: boolean
   onStart?: () => void
   onEnd?: () => void
 }
@@ -195,7 +196,11 @@ class SpeechEngine {
   }
 
   hasNativeVoice(lang: LangCode): boolean {
-    if (this.native || this.cloudTtsEnabled) return true
+    if (this.cloudTtsEnabled) return true
+    if (this.native) {
+      if (!this.nativeVoicesLoaded || this.nativeVoices.length === 0) return true
+      return this.rankVoices(this.nativeVoices, lang).length > 0
+    }
     return Boolean(this.getVoice(lang))
   }
 
@@ -293,6 +298,12 @@ class SpeechEngine {
     }
 
     const bundledClip = findBundledAudioClip(lang, text)
+    if (options.preferBundled && bundledClip) {
+      const bundledOk = await this.speakBundled(bundledClip, options, 2500)
+      if (seq !== this.speakSeq) return false
+      if (bundledOk) return true
+    }
+
     if (this.native) {
       const nativeOk = await this.speakNative(text, lang, options)
       if (seq !== this.speakSeq) return false
