@@ -80,31 +80,58 @@ function friendlyNativeError(raw: string): string {
 }
 
 /**
- * Android's SpeechRecognizer. The plugin streams partial hypotheses; after
- * release we wait briefly for the final result, then resolve with the best
- * transcript. Permission and language failures fall back to Hindi once.
+ * Android's SpeechRecognizer. The plugin streams partial hypotheses and then
+ * emits Google's rescored final match in onResults after onEndOfSpeech.
+ * While the button stays held, finished segments or idle pauses restart
+ * seamlessly (matching Web Speech's continuous mode), and on release we wait
+ * for the final rescored result before resolving.
  */
 export function startNativeRecognition(
   locale: string,
   callbacks: RecognitionCallbacks,
   fallbackLocale?: string,
 ): RecognitionHandle {
-  let latest = ''
+  const segments: string[] = []
+  let currentSegment = ''
+  let activeLocale = locale
+  let allowLocaleFallback = Boolean(fallbackLocale)
   let errorCode = ''
   let stopped = false
   let cancelled = false
   let settled = false
+  let sawEndOfSpeech = false
   let busyRetries = 0
+  let restartCount = 0
   let listeners: PluginListenerHandle[] = []
   let finishTimer: number | null = null
+  let restartTimer: number | null = null
   let resolvePromise: (value: { transcript: string; error?: string }) => void = () => undefined
   const promise = new Promise<{ transcript: string; error?: string }>((resolve) => {
     resolvePromise = resolve
   })
 
+  const combinedTranscript = () =>
+    [...segments, currentSegment]
+      .filter((part) => part.trim())
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+  const commitCurrentSegment = () => {
+    const clean = currentSegment.trim()
+    if (!clean) return
+    segments.push(clean)
+    currentSegment = ''
+  }
+
   const clearFinishTimer = () => {
     if (finishTimer) window.clearTimeout(finishTimer)
     finishTimer = null
+  }
+
+  const clearRestartTimer = () => {
+    if (restartTimer) window.clearTimeout(restartTimer)
+    restartTimer = null
   }
 
   const removeListeners = async () => {
@@ -117,8 +144,9 @@ export function startNativeRecognition(
     if (settled) return
     settled = true
     clearFinishTimer()
+    clearRestartTimer()
     void removeListeners()
-    resolvePromise({ transcript: cancelled ? '' : latest.trim(), error: errorCode || undefined })
+    resolvePromise({ transcript: cancelled ? '' : combinedTranscript(), error: errorCode || undefined })
   }
 
   const armFinish = (delay: number) => {
@@ -142,15 +170,65 @@ export function startNativeRecognition(
     listeners.push(handle)
   }
 
+  const scheduleRestart = (delayMs: number) => {
+    clearRestartTimer()
+    if (stopped || cancelled || settled || restartCount >= 12) return
+    restartTimer = window.setTimeout(() => {
+      restartTimer = null
+      if (stopped || cancelled || settled) return
+      restartCount += 1
+      commitCurrentSegment()
+      sawEndOfSpeech = false
+      void begin(activeLocale, allowLocaleFallback)
+    }, delayMs)
+  }
+
+  const ensureListeners = async () => {
+    if (listeners.length > 0) return
+    await addListener(
+      await NativeSpeechRecognition.addListener('partialResults', (data) => {
+        const text = data?.matches?.find((match) => match.trim())?.trim() ?? ''
+        if (!text) return
+        currentSegment = text
+        callbacks.onInterim?.(combinedTranscript())
+        if (stopped) {
+          // Once onEndOfSpeech has fired, the next partialResults event is
+          // Android's final rescored onResults() payload.
+          armFinish(sawEndOfSpeech ? 80 : 900)
+        } else if (sawEndOfSpeech && !cancelled) {
+          commitCurrentSegment()
+          sawEndOfSpeech = false
+          scheduleRestart(60)
+        }
+      }),
+    )
+    await addListener(
+      await NativeSpeechRecognition.addListener('listeningState', (state) => {
+        if (state?.status === 'started') {
+          sawEndOfSpeech = false
+          callbacks.onStart?.()
+        } else if (state?.status === 'stopped') {
+          sawEndOfSpeech = true
+          if (!stopped && !cancelled) {
+            // Give onResults() ~280ms to deliver the final segment text before
+            // restarting continuous capture while the user is still holding.
+            scheduleRestart(280)
+          }
+        }
+      }),
+    )
+  }
+
   const begin = async (language: string, allowFallback: boolean) => {
-    if (cancelled || stopped) {
+    clearRestartTimer()
+    if (cancelled || stopped || settled) {
       finish()
       return
     }
     try {
       if (!nativePermissionGranted) {
         const permission = await NativeSpeechRecognition.requestPermissions()
-        if (cancelled || stopped) {
+        if (cancelled || stopped || settled) {
           finish()
           return
         }
@@ -176,32 +254,18 @@ export function startNativeRecognition(
         nativeEngineAvailable = true
       }
 
-      await addListener(
-        await NativeSpeechRecognition.addListener('partialResults', (data) => {
-          const text = data?.matches?.find((match) => match.trim())?.trim() ?? ''
-          if (!text) return
-          latest = text
-          callbacks.onInterim?.(text)
-          // The recognizer sends its final hypothesis after stopListening();
-          // with words already captured a short grace period is enough.
-          if (stopped) armFinish(220)
-        }),
-      )
-      await addListener(
-        await NativeSpeechRecognition.addListener('listeningState', (state) => {
-          if (state?.status === 'started') callbacks.onStart?.()
-        }),
-      )
+      await ensureListeners()
 
-      if (cancelled || stopped) {
+      if (cancelled || stopped || settled) {
         await stopEngine()
         finish()
         return
       }
 
+      sawEndOfSpeech = false
       const result = await NativeSpeechRecognition.start({
         language,
-        maxResults: 3,
+        maxResults: 5,
         partialResults: true,
         popup: false,
       })
@@ -209,30 +273,34 @@ export function startNativeRecognition(
       // With partialResults the plugin resolves start() without a result.
       const match = result?.matches?.find((item) => item.trim())?.trim()
       if (match) {
-        latest = match
-        callbacks.onInterim?.(match)
+        currentSegment = match
+        callbacks.onInterim?.(combinedTranscript())
       }
       if (stopped) {
         await stopEngine()
-        armFinish(latest ? 320 : 900)
+        armFinish(1400)
       }
     } catch (error) {
       const raw = error instanceof Error ? error.message : String(error)
       // Android can still report the recognizer as busy for a moment after the
-      // previous turn. Release everything and try once more before failing.
-      if (busyRetries < 1 && /cannot record|is recording|busy|insufficient resources/i.test(raw)) {
+      // previous turn. Release everything and try again before failing.
+      if (busyRetries < 2 && /cannot record|is recording|busy|insufficient resources/i.test(raw)) {
         busyRetries += 1
         await stopEngine()
-        await removeListeners()
-        await new Promise((resolve) => window.setTimeout(resolve, 350))
-        if (!cancelled && !stopped) {
+        await new Promise((resolve) => window.setTimeout(resolve, 320))
+        if (!cancelled && !stopped && !settled) {
           await begin(language, allowFallback)
           return
         }
       }
       if (allowFallback && fallbackLocale && /language|not supported|unavailable/i.test(raw)) {
-        await removeListeners()
+        activeLocale = fallbackLocale
+        allowLocaleFallback = false
         await begin(fallbackLocale, false)
+        return
+      }
+      if (!stopped && !cancelled && !settled && /no match|no speech|speech timeout|ERROR_NO_MATCH|ERROR_SPEECH_TIMEOUT/i.test(raw)) {
+        scheduleRestart(140)
         return
       }
       const message = friendlyNativeError(raw)
@@ -246,22 +314,24 @@ export function startNativeRecognition(
     }
   }
 
-  void begin(locale, true)
+  void begin(locale, allowLocaleFallback)
 
   return {
     supported: true,
     stop: () => {
       if (settled) return promise
       stopped = true
-      // Wait long enough for the final hypothesis, but never stall a turn that
-      // already has words: release-to-card is the latency users feel.
-      void stopEngine().finally(() => armFinish(latest ? 320 : 1100))
+      clearRestartTimer()
+      // Wait for Google's final rescored onResults() after stopListening(),
+      // matching Web Speech's ~1.2-1.4s finalization window.
+      void stopEngine().finally(() => armFinish(1400))
       return promise
     },
     cancel: () => {
       if (settled) return
       cancelled = true
       stopped = true
+      clearRestartTimer()
       void stopEngine()
       finish()
     },
@@ -310,7 +380,7 @@ export function startRecognition(
     if (settled) return
     settled = true
     if (endTimer) window.clearTimeout(endTimer)
-    const transcript = (finalText || interimText).trim()
+    const transcript = `${finalText} ${interimText}`.replace(/\s+/g, ' ').trim()
     resolvePromise({ transcript, error: errorCode || undefined })
   }
 

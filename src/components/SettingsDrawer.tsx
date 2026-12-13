@@ -556,7 +556,7 @@ export function SettingsDrawer({
             </div>
             <small>
               {nativeApp
-                ? 'Android uses Google’s on-device recognizer so the microphone is never blocked; this key powers speech on the web build.'
+                ? 'Powers live 16 kHz WAV dictation on Android and Web; falls back to device speech if offline or denied.'
                 : 'Stored only on this device. Ship production apps with short-lived backend tokens.'}
             </small>
           </label>
@@ -701,7 +701,7 @@ export function SettingsDrawer({
             </div>
             <small>
               {nativeApp
-                ? 'On Android, Google’s on-device recognizer handles push-to-talk; the speech API is used by the web build.'
+                ? 'Uses the API address in section 3 when saved; otherwise on-device speech handles push-to-talk.'
                 : 'Uses the API address in section 3.'}
             </small>
           </label>

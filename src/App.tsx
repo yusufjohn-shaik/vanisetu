@@ -376,12 +376,11 @@ export default function App() {
     }
     const isMobileAudioHost =
       nativeApp || (typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent))
-    // In the native app Google's SpeechRecognizer owns the microphone for the
-    // whole turn. Starting our own MediaRecorder/AudioWorklet beside it makes
-    // Android answer "Speech Recognition ... cannot record now as VaniSetu is
-    // recording", so cloud capture is disabled there even when a key is saved.
-    const nativeDeviceSpeech = nativeApp && canRecognize
-    const needAudioCapture = Boolean(wisprReady || whisperReady) && !nativeDeviceSpeech
+    // On Android/iOS browsers and Capacitor WebViews only one audio consumer can
+    // own the microphone at a time. When Wispr/Whisper cloud capture is active,
+    // let WebView getUserMedia record 16 kHz WAV exclusively (and fall back to
+    // the device recognizer only if mic capture fails or isn't configured).
+    const needAudioCapture = Boolean(wisprReady || whisperReady)
 
     const startDeviceBackup = () => {
       if (!canRecognize) return
@@ -401,11 +400,7 @@ export default function App() {
       )
     }
 
-    // Android/iOS browsers and Capacitor WebViews only allow one exclusive
-    // microphone owner at a time: running SpeechRecognition AND getUserMedia
-    // concurrently triggers "Google cannot record now". In the native app the
-    // recognizer therefore gets the mic and the WebView never opens it.
-    if (nativeDeviceSpeech) stopMicrophone()
+    if (nativeApp && !needAudioCapture) stopMicrophone()
     if (canRecognize && (!isMobileAudioHost || !needAudioCapture)) {
       startDeviceBackup()
     }

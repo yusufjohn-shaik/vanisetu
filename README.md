@@ -14,7 +14,7 @@ Hold one button and speak in **Bhojpuri, Hindi, Odia, or Bengali** — the other
 [![Scenarios](https://img.shields.io/badge/Offline%20Scenarios-40%20Built--In%20(31%20Guides)-0f766e?style=flat-square)](#-interactive-field-scenario-catalog)
 [![Wispr Flow](https://img.shields.io/badge/Speech%20AI-Wispr%20Flow%20%2B%20Device%20Fallback-171512?style=flat-square)](#-architecture--resilience-pipeline)
 [![Android](https://img.shields.io/badge/Mobile-Capacitor%208%20Android-34d399?style=flat-square)](#-launch--build-paths)
-[![Playwright](https://img.shields.io/badge/Checks-238%20Passing-15803d?style=flat-square)](#-verification--test-suite)
+[![Playwright](https://img.shields.io/badge/Checks-251%20Passing-15803d?style=flat-square)](#-verification--test-suite)
 
 [Architecture](#-architecture--resilience-pipeline) ·
 [Feature Explorer](#-interactive-feature-explorer) ·
@@ -335,6 +335,8 @@ For a from-scratch check (no `node_modules`, no `dist`): `npm ci && npm run test
 | :--- | :---: | :--- |
 | [tests/smoke.mjs](tests/smoke.mjs) | **149** | Responsive layouts (`390×844`, `360×640`, `1280×900`), native-script empty state & hold hints, Caregiver lock (`780ms` / toast `Open`), spoken welcome guide, table-top flip, both 6-turn sample conversations, guide audio previews, feedback & replay, Emergency SOS (`108`/`112` & Kannada TTS), Gemini preset, explicit `Guided only` chip, multi-turn AI history & entity pills, localized quick replies, reload persistence, fullscreen Billboard, Shift Ledger spoken summary & WhatsApp share, spoken Hindi number words (`750`), compound intents, Hinglish urgent matching, `"Did you mean?"` guard (silent no-auto-speak), chitchat rejection, honestly labelled scripted Wispr preview, `?demo=1` preload, two-way PTT, and in-flight cancellation |
 | [tests/tour.mjs](tests/tour.mjs) | **30** | All 44 neural tour Opus clips, auto-start after unseen language pick, tap-to-advance `1→4` with geometry & non-overlap checks, Skip, `vanisetu.tour.v1` per-language persistence, no tour on returning visits, Replay from Header/Settings/Intro modal, language-switch re-trigger, `?demo=1` suppression, bundled Opus playback when browser voice missing, and Hindi fallback + Settings disclosure |
+| [tests/recognition.mjs](tests/recognition.mjs) | **5** | Android native speech final-result window (`onResults`), continuous multi-segment hold, mid-hold `no-speech` recovery, busy retry, and exclusive Wispr Flow 16 kHz WAV capture in Capacitor APK |
+| [tests/pronunciation.mjs](tests/pronunciation.mjs) | **8** | Indian accent (`-IN`) TTS voice ranking, currency/UPI/overtime expansion across Indic scripts, and cadence tuning |
 | [tests/wispr.mjs](tests/wispr.mjs) | **24** | Wispr key persistence, `POST` request shape (`Bearer` auth, language mapping, 16 kHz `RIFF` WAV, `VaniSetu` app context), exclusive mic ownership (`__recognitionStarts === 0`), Bharat code-switched `Site terms` pills, latency badge, Tamil TTS output, 401 rejected-key handling, Odia auto-detect retry, and transient outage auto-downgrade to Device speech |
 | [tests/proxy.mjs](tests/proxy.mjs) | **15** | `/api/health`, `/api/wispr`, `/api/translate`, `/api/whisper`, and `/api/tts` proxy routes, server-key injection, conversation history & entity forwarding, CORS header bypass (`x-wispr-key`), `503`/`400`/`404` handling, SPA static routing, and `30 req/min/IP` rate limiter |
 
@@ -345,7 +347,7 @@ For a from-scratch check (no `node_modules`, no `dist`): `npm ci && npm run test
 - [x] `localStorage` conversation persistence + structured Shift Ledger (spoken readout & WhatsApp share) + lazy-loaded modal code-splitting (`~46 kB` gzip main chunk)
 - [x] Localized native-script UI cues, Caregiver lock on Settings, `?demo=1` preload, guide audio previews, and 1-tap quick replies across all 11 Indian languages
 - [x] Capacitor 8 Android shell configured for `ai.vanisetu.app` / `VaniSetu` and synced via `npm run android:sync`
-- [x] 238 / 238 automated checks passing (`smoke.mjs` + `tour.mjs` + `wispr.mjs` + `proxy.mjs` + `offline-cache.mjs` + `autocorrect.mjs`)
+- [x] 251 / 251 automated checks passing (`smoke.mjs` + `tour.mjs` + `recognition.mjs` + `wispr.mjs` + `proxy.mjs` + `offline-cache.mjs` + `autocorrect.mjs` + `pronunciation.mjs`)
 - [ ] Add `WISPR_API_KEY` (server) or `VITE_WISPR_API_KEY` (`.env.local` for APK), complete the 20-sentence live benchmark table, and attach your Flow screenshot + 90s demo video before Round 3 presentation
 
 ---

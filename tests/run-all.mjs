@@ -14,6 +14,7 @@ const START_PORT = Number(process.env.VANISETU_TEST_PORT ?? 4173)
 const SUITES = [
   'smoke.mjs',
   'tour.mjs',
+  'recognition.mjs',
   'wispr.mjs',
   'proxy.mjs',
   'offline-cache.mjs',
