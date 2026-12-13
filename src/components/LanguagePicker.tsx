@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Volume2 } from 'lucide-react'
 import { LABOUR_LANGS, LOCAL_LANGS, LANGUAGES, SIDE_LABEL, type LangCode, type Side } from '../data/languages'
 import { UI_STRINGS } from '../data/uiStrings'
 import { EASE_OUT, SPRING_TACTILE } from './MotionProvider'
 import { hapticTap } from '../lib/haptics'
+import { tts } from '../lib/tts'
 
 interface LanguagePickerProps {
   side: Side
@@ -52,36 +53,55 @@ export function LanguagePicker({
     const selected = code === selectedLang
     const blocked = Boolean(excludeLang && code === excludeLang && !selected)
     return (
-      <button
+      <div
         key={code}
-        type="button"
-        role="option"
-        aria-selected={selected}
-        aria-disabled={blocked || undefined}
-        disabled={blocked}
-        className={`lang-pill ${selected ? 'is-selected' : ''} ${blocked ? 'is-blocked' : ''}`}
-        title={blocked ? 'Already the other speaker’s language' : undefined}
-        aria-label={`${item.name}, ${item.native}${selected ? ', selected' : ''}${blocked ? ', unavailable: other speaker' : ''}`}
-        onClick={() => {
-          if (blocked) return
-          void hapticTap('light')
-          onChange(code)
-          onClose()
-        }}
+        className={`lang-row ${selected ? 'is-selected' : ''} ${blocked ? 'is-blocked' : ''}`}
       >
-        {selected && (
-          <m.span
-            layoutId={`lang-pill-${side}-${layoutScope}`}
-            className="lang-pill-bg"
-            transition={SPRING_TACTILE}
-            aria-hidden="true"
-          />
-        )}
-        <span className="lang-pill-content">
-          <span className="lang-native">{item.native}</span>
-          <span className="lang-english">{item.name}</span>
-        </span>
-      </button>
+        <button
+          type="button"
+          role="option"
+          aria-selected={selected}
+          aria-disabled={blocked || undefined}
+          disabled={blocked}
+          className={`lang-pill ${selected ? 'is-selected' : ''} ${blocked ? 'is-blocked' : ''}`}
+          title={blocked ? 'Already the other speaker’s language' : undefined}
+          aria-label={`${item.name}, ${item.native}${selected ? ', selected' : ''}${blocked ? ', unavailable: other speaker' : ''}`}
+          onClick={() => {
+            if (blocked) return
+            void hapticTap('light')
+            onChange(code)
+            onClose()
+          }}
+        >
+          {selected && (
+            <m.span
+              layoutId={`lang-pill-${side}-${layoutScope}`}
+              className="lang-pill-bg"
+              transition={SPRING_TACTILE}
+              aria-hidden="true"
+            />
+          )}
+          <span className="lang-pill-content">
+            <span className="lang-native">{item.native}</span>
+            <span className="lang-english">{item.name}</span>
+          </span>
+        </button>
+        {/* No reading needed: the row's own language name is spoken in that
+            language, so a non-reader can identify a script before picking it.
+            Sits outside the pill so it never selects or closes the list. */}
+        <button
+          type="button"
+          className="lang-pill-speak"
+          aria-label={`Hear ${item.name}`}
+          title={`Listen: ${item.native}`}
+          onClick={() => {
+            void hapticTap('light')
+            void tts.speak(item.native, code)
+          }}
+        >
+          <Volume2 size={14} strokeWidth={2.2} aria-hidden="true" />
+        </button>
+      </div>
     )
   }
 
@@ -111,6 +131,19 @@ export function LanguagePicker({
     setEffectiveDropDown(nextDropDown)
     setListMaxHeight(Math.max(150, Math.min(340, Math.floor(available - 56))))
   }, [open, dropDown])
+
+  const wasOpenRef = useRef(false)
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true
+      return
+    }
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false
+      // Silence any language audition the user left playing.
+      tts.stop()
+    }
+  }, [open])
 
   useEffect(() => {
     if (!open) return
