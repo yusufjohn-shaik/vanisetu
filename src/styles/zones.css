@@ -207,6 +207,12 @@
   color: var(--muted);
 }
 
+.lang-row {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+
 .lang-pill {
   position: relative;
   width: 100%;
@@ -215,7 +221,7 @@
   justify-content: space-between;
   gap: 10px;
   height: 40px;
-  padding: 0 12px;
+  padding: 0 44px 0 12px;
   border: 0;
   border-radius: 11px;
   background: transparent;
@@ -223,6 +229,54 @@
   text-align: left;
   overflow: hidden;
   transition: background-color 0.14s var(--ease);
+}
+
+/* Hear-the-language button: the entry point for a speaker who cannot read. */
+.lang-pill-speak {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  transition: color 0.14s var(--ease), background-color 0.14s var(--ease);
+}
+
+/* Expand the touch target without enlarging the visible icon. */
+.lang-pill-speak::after {
+  content: '';
+  position: absolute;
+  inset: -7px -5px;
+}
+
+.lang-pill-speak:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.lang-pill-speak:focus-visible {
+  outline: 2px solid var(--worker);
+  outline-offset: 1px;
+}
+
+.lang-popover.side-labour .lang-row.is-selected .lang-pill-speak {
+  color: var(--worker-ink);
+}
+
+.lang-popover.side-local .lang-row.is-selected .lang-pill-speak {
+  color: var(--local-ink);
+}
+
+.lang-row.is-blocked .lang-pill-speak {
+  color: var(--muted);
 }
 
 .lang-pill:hover {

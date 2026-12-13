@@ -45,6 +45,12 @@ export function isDeviceRecognitionSupported(): boolean {
   return isNativeApp() || Boolean(getRecognitionConstructor())
 }
 
+// The plugin crosses the Capacitor bridge for every call, so a granted
+// permission and a working engine are remembered after the first turn instead
+// of being asked again on each push-to-talk press.
+let nativePermissionGranted = false
+let nativeEngineAvailable = false
+
 const NATIVE_ERROR_MESSAGES: Array<[RegExp, string]> = [
   [
     /permission|not allowed|insufficient/i,
@@ -57,7 +63,11 @@ const NATIVE_ERROR_MESSAGES: Array<[RegExp, string]> = [
   [/busy|resources/i, 'Speech recognition is busy. Wait a second and hold the button again.'],
   [
     /language|not supported|unavailable/i,
-    'This language is not available for speech recognition on this device. Try Hindi, add a Wispr Flow key, or use the guides.',
+    'This language is not available for speech recognition on this device. Try Hindi or use the guides.',
+  ],
+  [
+    /cannot record|is recording|recognizer.*busy|busy.*recognizer|insufficient resources/i,
+    'The phone speech service was busy. Wait a second and hold the button again.',
   ],
 ]
 
@@ -84,6 +94,7 @@ export function startNativeRecognition(
   let stopped = false
   let cancelled = false
   let settled = false
+  let busyRetries = 0
   let listeners: PluginListenerHandle[] = []
   let finishTimer: number | null = null
   let resolvePromise: (value: { transcript: string; error?: string; confidence?: number }) => void = () => undefined
@@ -137,26 +148,32 @@ export function startNativeRecognition(
       return
     }
     try {
-      const permission = await NativeSpeechRecognition.requestPermissions()
-      if (cancelled || stopped) {
-        finish()
-        return
-      }
-      if (permission.speechRecognition !== 'granted') {
-        errorCode = 'not-allowed'
-        callbacks.onError?.('Microphone permission is blocked. Allow it in Android settings, or use the picture guides.')
-        finish()
-        return
+      if (!nativePermissionGranted) {
+        const permission = await NativeSpeechRecognition.requestPermissions()
+        if (cancelled || stopped) {
+          finish()
+          return
+        }
+        if (permission.speechRecognition !== 'granted') {
+          errorCode = 'not-allowed'
+          callbacks.onError?.('Microphone permission is blocked. Allow it in Android settings, or use the picture guides.')
+          finish()
+          return
+        }
+        nativePermissionGranted = true
       }
 
-      const availability = await NativeSpeechRecognition.available()
-      if (!availability.available) {
-        errorCode = 'service-not-allowed'
-        callbacks.onError?.(
-          'Speech recognition is not available on this phone. Add a Wispr Flow key in Settings, or use the picture guides.',
-        )
-        finish()
-        return
+      if (!nativeEngineAvailable) {
+        const availability = await NativeSpeechRecognition.available()
+        if (!availability.available) {
+          errorCode = 'service-not-allowed'
+          callbacks.onError?.(
+            'Speech recognition is not available on this phone. Add a Wispr Flow key in Settings, or use the picture guides.',
+          )
+          finish()
+          return
+        }
+        nativeEngineAvailable = true
       }
 
       await addListener(
@@ -165,8 +182,9 @@ export function startNativeRecognition(
           if (!text) return
           latest = text
           callbacks.onInterim?.(text)
-          // The recognizer sends its final hypothesis after stopListening().
-          if (stopped) armFinish(650)
+          // The recognizer sends its final hypothesis after stopListening();
+          // with words already captured a short grace period is enough.
+          if (stopped) armFinish(220)
         }),
       )
       await addListener(
@@ -196,10 +214,22 @@ export function startNativeRecognition(
       }
       if (stopped) {
         await stopEngine()
-        armFinish(700)
+        armFinish(latest ? 320 : 900)
       }
     } catch (error) {
       const raw = error instanceof Error ? error.message : String(error)
+      // Android can still report the recognizer as busy for a moment after the
+      // previous turn. Release everything and try once more before failing.
+      if (busyRetries < 1 && /cannot record|is recording|busy|insufficient resources/i.test(raw)) {
+        busyRetries += 1
+        await stopEngine()
+        await removeListeners()
+        await new Promise((resolve) => window.setTimeout(resolve, 350))
+        if (!cancelled && !stopped) {
+          await begin(language, allowFallback)
+          return
+        }
+      }
       if (allowFallback && fallbackLocale && /language|not supported|unavailable/i.test(raw)) {
         await removeListeners()
         await begin(fallbackLocale, false)
@@ -223,7 +253,9 @@ export function startNativeRecognition(
     stop: () => {
       if (settled) return promise
       stopped = true
-      void stopEngine().finally(() => armFinish(1200))
+      // Wait long enough for the final hypothesis, but never stall a turn that
+      // already has words: release-to-card is the latency users feel.
+      void stopEngine().finally(() => armFinish(latest ? 320 : 1100))
       return promise
     },
     cancel: () => {

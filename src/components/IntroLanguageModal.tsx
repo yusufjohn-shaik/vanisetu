@@ -172,11 +172,13 @@ export function IntroLanguageModal({
                       <button
                         type="button"
                         className="intro-tile-speak"
-                        aria-label={`Hear ${item.name} greeting`}
+                        aria-label={`Hear ${item.name}`}
                         title={`Listen: ${item.native}`}
                         onClick={() => {
                           void hapticTap('light')
-                          void tts.speak(UI_STRINGS[code].emptyHeadline, code)
+                          // Speak the language's own name so the sound matches
+                          // the script written on the tile.
+                          void tts.speak(item.native, code)
                         }}
                       >
                         <Volume2 size={13} />

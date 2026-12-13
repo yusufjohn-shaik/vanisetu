@@ -4,8 +4,8 @@ import { SCENARIOS, SCENARIO_BY_ID } from '../data/scenarios'
 import type { GuideCategory, GuideIcon } from '../data/scenarioTypes'
 import type { FieldEntities } from './chat'
 import { extractFieldEntities, extractNumericSlots, mergeEntities, normalizeSpokenNumbers } from './ledger'
-import { isDeviceOffline } from './platform'
-import { loadCachedTranslation, loadSavedPhraseTranslation, saveCachedTranslation } from './storage'
+import { isDeviceOffline, isNativeApp } from './platform'
+import { loadCachedTranslation, saveCachedTranslation } from './storage'
 
 export interface ApiSettings {
   apiKey: string
@@ -43,6 +43,12 @@ export interface TranslationResult {
 }
 
 const AI_TIMEOUT_MS = 7000
+/**
+ * The Android WebView cannot reach most API hosts directly (CORS) and a slow
+ * request would hold the whole turn. In the app the cloud attempt is allowed a
+ * short head start; the instant offline phrasebook answers if it lags.
+ */
+const NATIVE_AI_DEADLINE_MS = 2200
 
 export const OFFLINE_CONFIDENT_THRESHOLD = 0.58
 export const OFFLINE_SUGGEST_THRESHOLD = 0.3
@@ -695,21 +701,49 @@ export async function translate(
   }
 
   if (hasAiAccess && !offline) {
-    try {
-      const result = await aiTranslate(text, sourceLang, targetLang, config, useProxy, history)
-      saveCachedTranslation(sourceLang, targetLang, text, result)
-      return result
-    } catch (error) {
-      const cached = loadCachedTranslation(sourceLang, targetLang, text)
-      if (cached) return cached
-      const saved = loadSavedPhraseTranslation(sourceLang, targetLang, text)
-      if (saved) return saved
-      const fallback = offlineTranslate(text, sourceLang, targetLang)
-      return {
-        ...fallback,
-        apiError: error instanceof Error ? error.message : 'AI translation failed. Used the offline phrasebook.',
+    const attempt = aiTranslate(text, sourceLang, targetLang, config, useProxy, history)
+    if (!isNativeApp()) {
+      try {
+        const result = await attempt
+        saveCachedTranslation(sourceLang, targetLang, text, result)
+        return result
+      } catch (error) {
+        const cached = loadCachedTranslation(sourceLang, targetLang, text)
+        if (cached) return cached
+        const fallback = offlineTranslate(text, sourceLang, targetLang)
+        return {
+          ...fallback,
+          apiError: error instanceof Error ? error.message : 'AI translation failed. Used the offline phrasebook.',
+        }
       }
     }
+
+    // Native app: keep the reply snappy. The offline phrasebook is ready now,
+    // so let the AI finish only if it beats the deadline.
+    const fallback = offlineTranslate(text, sourceLang, targetLang)
+    let deadline: number | null = null
+    const slowReply = new Promise<TranslationResult>((resolve) => {
+      deadline = window.setTimeout(
+        () => resolve({ ...fallback, apiError: 'The AI reply was too slow, so the guided phrase was used.' }),
+        NATIVE_AI_DEADLINE_MS,
+      )
+    })
+    const aiReply = attempt
+      .then((result) => {
+        saveCachedTranslation(sourceLang, targetLang, text, result)
+        return result
+      })
+      .catch((error: unknown) => {
+        const cached = loadCachedTranslation(sourceLang, targetLang, text)
+        if (cached) return cached
+        return {
+          ...fallback,
+          apiError: error instanceof Error ? error.message : 'AI translation failed. Used the offline phrasebook.',
+        }
+      })
+    const result = await Promise.race([aiReply, slowReply])
+    if (deadline !== null) window.clearTimeout(deadline)
+    return result
   }
 
   const cached = loadCachedTranslation(sourceLang, targetLang, text)

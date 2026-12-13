@@ -86,7 +86,13 @@ class SpeechEngine {
     (typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window)
 
   constructor() {
-    if (this.native || !this.supported) return
+    if (this.native) {
+      // Warm the Android engine while the user is still speaking so the first
+      // reply does not wait for voice enumeration.
+      void this.loadNativeVoices()
+      return
+    }
+    if (!this.supported) return
     this.refreshVoices()
     window.speechSynthesis.addEventListener?.('voiceschanged', this.refreshVoices)
   }

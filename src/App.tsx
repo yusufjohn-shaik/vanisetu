@@ -584,14 +584,15 @@ export default function App() {
 
     // Android/iOS browsers and Capacitor WebViews only allow one exclusive
     // microphone owner at a time: running SpeechRecognition AND getUserMedia
-    // concurrently triggers "Google cannot record now".
+    // concurrently triggers "Google cannot record now". In the native app the
+    // recognizer therefore gets the mic and the WebView never opens it.
+    if (nativeDeviceSpeech) stopMicrophone()
     if (canRecognize && (!isMobileAudioHost || !needAudioCapture)) {
       startDeviceBackup()
     }
     talkRef.current = session
 
-    if (isMobileAudioHost && !needAudioCapture && !nativeDeviceSpeech) {
-      setMicCaptureState('device-controlled')
+    if (isMobileAudioHost && !needAudioCapture) {
       return
     }
 
