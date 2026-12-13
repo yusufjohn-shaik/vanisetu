@@ -45,6 +45,12 @@ export function isDeviceRecognitionSupported(): boolean {
   return isNativeApp() || Boolean(getRecognitionConstructor())
 }
 
+// The plugin crosses the Capacitor bridge for every call, so a granted
+// permission and a working engine are remembered after the first turn instead
+// of being asked again on each push-to-talk press.
+let nativePermissionGranted = false
+let nativeEngineAvailable = false
+
 const NATIVE_ERROR_MESSAGES: Array<[RegExp, string]> = [
   [
     /permission|not allowed|insufficient/i,
@@ -142,26 +148,32 @@ export function startNativeRecognition(
       return
     }
     try {
-      const permission = await NativeSpeechRecognition.requestPermissions()
-      if (cancelled || stopped) {
-        finish()
-        return
-      }
-      if (permission.speechRecognition !== 'granted') {
-        errorCode = 'not-allowed'
-        callbacks.onError?.('Microphone permission is blocked. Allow it in Android settings, or use the picture guides.')
-        finish()
-        return
+      if (!nativePermissionGranted) {
+        const permission = await NativeSpeechRecognition.requestPermissions()
+        if (cancelled || stopped) {
+          finish()
+          return
+        }
+        if (permission.speechRecognition !== 'granted') {
+          errorCode = 'not-allowed'
+          callbacks.onError?.('Microphone permission is blocked. Allow it in Android settings, or use the picture guides.')
+          finish()
+          return
+        }
+        nativePermissionGranted = true
       }
 
-      const availability = await NativeSpeechRecognition.available()
-      if (!availability.available) {
-        errorCode = 'service-not-allowed'
-        callbacks.onError?.(
-          'Speech recognition is not available on this phone. Add a Wispr Flow key in Settings, or use the picture guides.',
-        )
-        finish()
-        return
+      if (!nativeEngineAvailable) {
+        const availability = await NativeSpeechRecognition.available()
+        if (!availability.available) {
+          errorCode = 'service-not-allowed'
+          callbacks.onError?.(
+            'Speech recognition is not available on this phone. Add a Wispr Flow key in Settings, or use the picture guides.',
+          )
+          finish()
+          return
+        }
+        nativeEngineAvailable = true
       }
 
       await addListener(
@@ -170,8 +182,9 @@ export function startNativeRecognition(
           if (!text) return
           latest = text
           callbacks.onInterim?.(text)
-          // The recognizer sends its final hypothesis after stopListening().
-          if (stopped) armFinish(650)
+          // The recognizer sends its final hypothesis after stopListening();
+          // with words already captured a short grace period is enough.
+          if (stopped) armFinish(220)
         }),
       )
       await addListener(
@@ -201,7 +214,7 @@ export function startNativeRecognition(
       }
       if (stopped) {
         await stopEngine()
-        armFinish(700)
+        armFinish(latest ? 320 : 900)
       }
     } catch (error) {
       const raw = error instanceof Error ? error.message : String(error)
@@ -240,7 +253,9 @@ export function startNativeRecognition(
     stop: () => {
       if (settled) return promise
       stopped = true
-      void stopEngine().finally(() => armFinish(1200))
+      // Wait long enough for the final hypothesis, but never stall a turn that
+      // already has words: release-to-card is the latency users feel.
+      void stopEngine().finally(() => armFinish(latest ? 320 : 1100))
       return promise
     },
     cancel: () => {
