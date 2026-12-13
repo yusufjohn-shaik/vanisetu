@@ -4,7 +4,7 @@ Live app:    https://vanisetu-theta.vercel.app/?demo=1
 Mirror:      https://vanisetu-app.vercel.app/?demo=1
 Mirror:      https://vanisetu-dusky.vercel.app/?demo=1
 Android APK: https://vanisetu-theta.vercel.app/apk
-APK SHA-256: 9af6b8191e1621486107a0f75b8a48b7c0ae06b25e5f5c501b6610c089607b5b
+APK SHA-256: f21df426b1f51e821811e59d6eb1aefa84f79ae01796507677c89b8d9a751435
 Final repo:  https://github.com/yusufjohn-shaik/vanisetu (main @ HEAD)
 Upstream:    https://github.com/kamepalliakhilesh-cpu/Vanisetu
-Checks:      195/195 passing
+Checks:      202/202 passing

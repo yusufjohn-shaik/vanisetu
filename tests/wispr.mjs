@@ -193,7 +193,17 @@ try {
   await page.waitForSelector('.toast-warning', { timeout: 15000 })
   const toastText = await page.locator('.toast-warning').innerText()
   check('rejected key is explained', /Wispr Flow.*rejected/i.test(toastText), toastText)
-  check('failed Wispr turn adds no card', (await page.locator('.chat-card').count()) === cardsBefore)
+  await page.waitForFunction(
+    (before) => document.querySelectorAll('.chat-card').length === before + 1,
+    cardsBefore,
+    { timeout: 20000 },
+  )
+  check(
+    'rejected Wispr key still produces a device-speech card',
+    (await page.locator('.chat-card').count()) === cardsBefore + 1 &&
+      /Device speech backup/i.test(toastText),
+    toastText,
+  )
 
   /* Odia unsupported language auto-detect retry ---------------------- */
   console.log('\n== Wispr Odia auto-detect retry ==')
@@ -231,10 +241,13 @@ try {
     })
   })
   wisprStatus = 200
+  const cardsBeforeOdia = await page.locator('.chat-card').count()
   await holdLabour(950)
-  await page.waitForFunction((before) => document.querySelectorAll('.chat-card').length === before + 1, cardsBefore, {
-    timeout: 20000,
-  })
+  await page.waitForFunction(
+    (before) => document.querySelectorAll('.chat-card').length === before + 1,
+    cardsBeforeOdia,
+    { timeout: 20000 },
+  )
   check(
     'Odia retries without language filter on 400 and succeeds',
     requests.length === requestsBeforeOdia + 2 && requests.at(-1)?.body?.language === undefined,
@@ -247,15 +260,26 @@ try {
   const cardsBeforeOutage = await page.locator('.chat-card').count()
   await holdLabour(950)
   await page.waitForSelector('.toast-warning', { timeout: 15000 })
-  const outageToast = await page.locator('.toast-warning').innerText()
-  check('transient Wispr error activates device speech backup', /Device speech backup/i.test(outageToast), outageToast)
-  await holdLabour(950)
   await page.waitForFunction(
     (before) => document.querySelectorAll('.chat-card').length === before + 1,
     cardsBeforeOutage,
+    { timeout: 20000 },
+  )
+  const outageToast = await page.locator('.toast-warning').innerText()
+  check('transient Wispr error activates device speech backup', /Device speech backup/i.test(outageToast), outageToast)
+  const cardsAfterOutage = await page.locator('.chat-card').count()
+  const requestsAfterOutage = requests.length
+  await holdLabour(950)
+  await page.waitForFunction(
+    (before) => document.querySelectorAll('.chat-card').length === before + 1,
+    cardsAfterOutage,
     { timeout: 15000 },
   )
-  check('subsequent press succeeds via Device backup without reconfiguring', (await page.evaluate(() => window.__recognitionStarts)) >= 1)
+  check(
+    'subsequent press succeeds via Device backup without reconfiguring',
+    (await page.evaluate(() => window.__recognitionStarts)) >= 1 && requests.length === requestsAfterOutage,
+    `requests=${requests.length - requestsAfterOutage}`,
+  )
 
   check('no console or page errors', errors.length === 0, errors.join(' | '))
 } catch (error) {

@@ -14,7 +14,7 @@ Hold one button and speak in **Bhojpuri, Hindi, Odia, or Bengali** — the other
 [![Scenarios](https://img.shields.io/badge/Offline%20Scenarios-40%20Built--In%20(31%20Guides)-0f766e?style=flat-square)](#-interactive-field-scenario-catalog)
 [![Wispr Flow](https://img.shields.io/badge/Speech%20AI-Wispr%20Flow%20%2B%20Device%20Fallback-171512?style=flat-square)](#-architecture--resilience-pipeline)
 [![Android](https://img.shields.io/badge/Mobile-Capacitor%208%20Android-34d399?style=flat-square)](#-launch--build-paths)
-[![Playwright](https://img.shields.io/badge/Checks-195%20Passing-15803d?style=flat-square)](#-verification--test-suite)
+[![Playwright](https://img.shields.io/badge/Checks-202%20Passing-15803d?style=flat-square)](#-verification--test-suite)
 
 [Architecture](#-architecture--resilience-pipeline) ·
 [Feature Explorer](#-interactive-feature-explorer) ·
@@ -121,6 +121,7 @@ Click any module below to inspect how it works and jump straight to its implemen
 
 - Records mono 16 kHz PCM WAV via an off-thread `AudioWorkletNode` (with `ScriptProcessorNode` and `MediaRecorder` + `OfflineAudioContext` fallbacks) in [wispr.ts](src/lib/wispr.ts) and [wav.ts](src/lib/wav.ts), preventing UI frame drops on budget Android devices.
 - Sends a 21-term `SITE_DICTIONARY` (`VaniSetu`, `mistri`, `thekedar`, `mazdoor`, `dihadi`, `overtime`, `helmet`, `gloves`, `harness`, `scaffold`, `ration`, `paisa`, `salary`, `UPI`, `account`, `haspataal`, `hospital`, `ambulance`, `dawai`, `bukhar`, `paracetamol`), auto-retries Odia via Wispr auto-detect if rejected, and auto-downgrades to Whisper or Device speech on transient outages.
+- **A saved key never blocks the mic.** The Android recognizer always runs alongside a cloud attempt, and a failed Wispr / Whisper request (rejected key, blocked CORS request, or no network) keeps its transcript and finishes the turn on device speech instead of showing an error and producing no card.
 - Live turns highlight **`Wispr Flow cleaned`** only when the Wispr API actually returned the transcript. The **Demo** menu also includes a clearly labelled **scripted Wispr preview** for noisy rooms; it shows the intended raw-vs-cleaned diff and a “not a live Wispr recording” note. Cards also show detected Bharat domain terms (`Site terms`), structured pay/OT/urgency pills, and real turn latency ([ChatFeed.tsx](src/components/ChatFeed.tsx)).
 
 </details>
@@ -341,7 +342,7 @@ For a from-scratch check (no `node_modules`, no `dist`): `npm ci && npm run test
 - [x] `localStorage` conversation persistence + structured Shift Ledger (spoken readout & WhatsApp share) + lazy-loaded modal code-splitting (`~46 kB` gzip main chunk)
 - [x] Localized native-script UI cues, Caregiver lock on Settings, `?demo=1` preload, guide audio previews, and 1-tap quick replies across all 11 Indian languages
 - [x] Capacitor 8 Android shell configured for `ai.vanisetu.app` / `VaniSetu` and synced via `npm run android:sync`
-- [x] 195 / 195 automated checks passing (`smoke.mjs` + `wispr.mjs` + `proxy.mjs` + `offline-cache.mjs`)
+- [x] 202 / 202 automated checks passing (`smoke.mjs` + `wispr.mjs` + `proxy.mjs` + `offline-cache.mjs`)
 - [ ] Add `WISPR_API_KEY` (server) or `VITE_WISPR_API_KEY` (`.env.local` for APK), complete the 20-sentence live benchmark table, and attach your Flow screenshot + 90s demo video before Round 3 presentation
 
 ---

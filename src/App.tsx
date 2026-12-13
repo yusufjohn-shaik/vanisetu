@@ -491,9 +491,13 @@ export default function App() {
 
     if (!mountedRef.current || turnSeqRef.current !== turnId) return
 
-    // A Wispr auth error is critical: surface it even if device recognition
-    // produced a transcript, so the user knows their key is invalid.
-    if (wisprAuthError) {
+    // The on-device recognizer runs alongside every API attempt. Never throw
+    // that transcript away because a cloud key failed: on Android a saved key
+    // whose request is blocked (CORS/offline) must fall back to device speech,
+    // not end the turn.
+    const deviceTranscript = (recognitionResult.transcript || '').trim()
+
+    if (wisprAuthError && !deviceTranscript) {
       setProcessingSide(null)
       void hapticNotify('warning')
       showToast(
@@ -503,7 +507,7 @@ export default function App() {
       return
     }
 
-    if (wisprError && !wisprText && !whisperText) {
+    if (wisprError && !wisprText && !whisperText && !deviceTranscript) {
       setProcessingSide(null)
       void hapticNotify('warning')
       if (wisprApiFailed && isDeviceRecognitionSupported()) {
@@ -521,7 +525,7 @@ export default function App() {
       return
     }
 
-    const rawTranscript = (wisprText || whisperText || recognitionResult.transcript || '').trim()
+    const rawTranscript = (wisprText || whisperText || deviceTranscript || '').trim()
     const duration = Date.now() - session.startedAt
 
     if (!rawTranscript) {
@@ -570,7 +574,14 @@ export default function App() {
       setProcessingSide(null)
       playConfirmTone()
       void hapticNotify('success')
-      if (result.apiError) {
+      if (wisprError && !wisprText && deviceTranscript) {
+        // Keep the turn usable; tell the user their key did not work.
+        if (!wisprAuthError) setWisprBypassed(true)
+        showToast(
+          `Wispr Flow: ${wisprError} Device speech backup used for this turn.`,
+          'warning',
+        )
+      } else if (result.apiError) {
         showToast(`AI unavailable: ${result.apiError} Guided phrase fallback used.`, 'warning')
       } else if (message.needsConfirmation) {
         showToast('Did you mean one of these? Tap a picture card to confirm & speak.', 'info')
