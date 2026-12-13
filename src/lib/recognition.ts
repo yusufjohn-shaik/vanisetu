@@ -57,7 +57,11 @@ const NATIVE_ERROR_MESSAGES: Array<[RegExp, string]> = [
   [/busy|resources/i, 'Speech recognition is busy. Wait a second and hold the button again.'],
   [
     /language|not supported|unavailable/i,
-    'This language is not available for speech recognition on this device. Try Hindi, add a Wispr Flow key, or use the guides.',
+    'This language is not available for speech recognition on this device. Try Hindi or use the guides.',
+  ],
+  [
+    /cannot record|is recording|recognizer.*busy|busy.*recognizer|insufficient resources/i,
+    'The phone speech service was busy. Wait a second and hold the button again.',
   ],
 ]
 
@@ -84,6 +88,7 @@ export function startNativeRecognition(
   let stopped = false
   let cancelled = false
   let settled = false
+  let busyRetries = 0
   let listeners: PluginListenerHandle[] = []
   let finishTimer: number | null = null
   let resolvePromise: (value: { transcript: string; error?: string }) => void = () => undefined
@@ -200,6 +205,18 @@ export function startNativeRecognition(
       }
     } catch (error) {
       const raw = error instanceof Error ? error.message : String(error)
+      // Android can still report the recognizer as busy for a moment after the
+      // previous turn. Release everything and try once more before failing.
+      if (busyRetries < 1 && /cannot record|is recording|busy|insufficient resources/i.test(raw)) {
+        busyRetries += 1
+        await stopEngine()
+        await removeListeners()
+        await new Promise((resolve) => window.setTimeout(resolve, 350))
+        if (!cancelled && !stopped) {
+          await begin(language, allowFallback)
+          return
+        }
+      }
       if (allowFallback && fallbackLocale && /language|not supported|unavailable/i.test(raw)) {
         await removeListeners()
         await begin(fallbackLocale, false)
