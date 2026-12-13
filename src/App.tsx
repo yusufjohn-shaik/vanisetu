@@ -354,7 +354,12 @@ export default function App() {
     }
     const isMobileAudioHost =
       nativeApp || (typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent))
-    const needAudioCapture = Boolean(wisprReady || whisperReady)
+    // In the native app Google's SpeechRecognizer owns the microphone for the
+    // whole turn. Starting our own MediaRecorder/AudioWorklet beside it makes
+    // Android answer "Speech Recognition ... cannot record now as VaniSetu is
+    // recording", so cloud capture is disabled there even when a key is saved.
+    const nativeDeviceSpeech = nativeApp && canRecognize
+    const needAudioCapture = Boolean(wisprReady || whisperReady) && !nativeDeviceSpeech
 
     const startDeviceBackup = () => {
       if (!canRecognize) return
@@ -382,7 +387,7 @@ export default function App() {
     }
     talkRef.current = session
 
-    if (isMobileAudioHost && !needAudioCapture) {
+    if (isMobileAudioHost && !needAudioCapture && !nativeDeviceSpeech) {
       return
     }
 
@@ -412,12 +417,7 @@ export default function App() {
       }
     }
 
-    // Android's SpeechRecognizer owns the microphone while it listens. Running
-    // our own MediaRecorder/AudioWorklet at the same time makes Google report
-    // "Speech Recognition ... cannot record now as VaniSetu is recording", so
-    // the device recognizer gets exclusive use on the native app.
-    const deviceOwnsMic = nativeApp && canRecognize
-    if (wisprReady && !deviceOwnsMic) {
+    if (needAudioCapture && wisprReady) {
       session.wisprRecorder = startWisprRecording()
       if (!session.wisprRecorder) {
         session.recorder = startRecording()
@@ -429,7 +429,7 @@ export default function App() {
         }
         showToast(UI_STRINGS[uiLang].wisprRecordFailed, 'warning')
       }
-    } else if (whisperReady && !deviceOwnsMic) {
+    } else if (needAudioCapture && whisperReady) {
       session.recorder = startRecording()
     }
   }
