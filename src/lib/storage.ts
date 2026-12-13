@@ -43,6 +43,45 @@ export interface FeedbackCounts {
   down: number
 }
 
+export interface SavedPhrase {
+  id: string
+  sourceLang: LangCode
+  targetLang: LangCode
+  sourceText: string
+  translatedText: string
+  phonetic: string
+  createdAt: number
+  updatedAt: number
+  favorite: boolean
+  scenarioId?: string
+}
+
+export function isSavableChatMessage(
+  message: Pick<
+    ChatMessage,
+    | 'origin'
+    | 'sourceText'
+    | 'translatedText'
+    | 'confidence'
+    | 'needsConfirmation'
+    | 'noMatch'
+    | 'entityWarning'
+    | 'apiError'
+  >,
+): boolean {
+  return (
+    message.origin !== 'preview' &&
+    message.origin !== 'sample' &&
+    Boolean(message.sourceText.trim()) &&
+    Boolean(message.translatedText.trim()) &&
+    message.confidence >= 0.6 &&
+    !message.needsConfirmation &&
+    !message.noMatch &&
+    !message.entityWarning &&
+    !message.apiError
+  )
+}
+
 function readJson<T>(key: string): T | null {
   try {
     const raw = localStorage.getItem(key)
@@ -139,6 +178,114 @@ export function clearMessages(): void {
     localStorage.removeItem(MESSAGES_KEY)
   } catch {
     // Ignore storage errors in private browsing mode.
+  }
+}
+
+const SAVED_PHRASES_KEY = 'vanisetu.saved_phrases.v1'
+
+function normalizeSavedPhraseText(value: string): string {
+  return value.trim().normalize('NFC').replace(/\s+/g, ' ').toLocaleLowerCase()
+}
+
+export function savedPhraseIdentity(phrase: Pick<SavedPhrase, 'sourceLang' | 'targetLang' | 'sourceText' | 'scenarioId'>): string {
+  if (phrase.scenarioId) {
+    return `scenario:${phrase.scenarioId}:${phrase.sourceLang}:${phrase.targetLang}`
+  }
+  return `${phrase.sourceLang}:${phrase.targetLang}:${normalizeSavedPhraseText(phrase.sourceText)}`
+}
+
+export function sortSavedPhrases(phrases: SavedPhrase[]): SavedPhrase[] {
+  return [...phrases].sort(
+    (left, right) =>
+      Number(right.favorite) - Number(left.favorite) ||
+      right.updatedAt - left.updatedAt ||
+      left.sourceText.localeCompare(right.sourceText),
+  )
+}
+
+export function loadSavedPhrases(): SavedPhrase[] {
+  const stored = readJson<unknown>(SAVED_PHRASES_KEY)
+  if (!Array.isArray(stored)) return []
+  const phrases = stored.filter((item): item is SavedPhrase => {
+    if (!item || typeof item !== 'object') return false
+    const phrase = item as Partial<SavedPhrase>
+    return (
+      typeof phrase.sourceLang === 'string' &&
+      ALL_LANGS.includes(phrase.sourceLang as LangCode) &&
+      typeof phrase.targetLang === 'string' &&
+      ALL_LANGS.includes(phrase.targetLang as LangCode) &&
+      typeof phrase.sourceText === 'string' &&
+      Boolean(phrase.sourceText.trim()) &&
+      typeof phrase.translatedText === 'string' &&
+      Boolean(phrase.translatedText.trim()) &&
+      typeof phrase.phonetic === 'string' &&
+      typeof phrase.createdAt === 'number' &&
+      Number.isFinite(phrase.createdAt) &&
+      typeof phrase.updatedAt === 'number' &&
+      Number.isFinite(phrase.updatedAt) &&
+      typeof phrase.favorite === 'boolean' &&
+      (phrase.scenarioId === undefined || typeof phrase.scenarioId === 'string')
+    )
+  })
+  const unique = new Map<string, SavedPhrase>()
+  for (const phrase of phrases) {
+    const identity = savedPhraseIdentity(phrase)
+    const existing = unique.get(identity)
+    if (!existing || phrase.updatedAt >= existing.updatedAt) {
+      unique.set(identity, { ...phrase, id: identity })
+    }
+  }
+  return sortSavedPhrases([...unique.values()])
+}
+
+export function saveSavedPhrases(phrases: SavedPhrase[]): void {
+  const unique = new Map<string, SavedPhrase>()
+  for (const phrase of phrases) unique.set(savedPhraseIdentity(phrase), { ...phrase, id: savedPhraseIdentity(phrase) })
+  writeJson(SAVED_PHRASES_KEY, sortSavedPhrases([...unique.values()]))
+}
+
+export function upsertSavedPhrase(
+  phrase: Omit<SavedPhrase, 'id' | 'createdAt' | 'updatedAt' | 'favorite'> &
+    Partial<Pick<SavedPhrase, 'createdAt' | 'updatedAt' | 'favorite'>>,
+  existing: SavedPhrase[] = loadSavedPhrases(),
+  now = Date.now(),
+): SavedPhrase[] {
+  const identity = savedPhraseIdentity(phrase)
+  const previous = existing.find((item) => savedPhraseIdentity(item) === identity)
+  const nextPhrase: SavedPhrase = {
+    ...phrase,
+    id: identity,
+    createdAt: previous?.createdAt ?? phrase.createdAt ?? now,
+    updatedAt: phrase.updatedAt ?? now,
+    favorite: phrase.favorite ?? previous?.favorite ?? false,
+  }
+  saveSavedPhrases([...existing.filter((item) => savedPhraseIdentity(item) !== identity), nextPhrase])
+  return loadSavedPhrases()
+}
+
+export function loadSavedPhraseTranslation(
+  sourceLang: LangCode,
+  targetLang: LangCode,
+  sourceText: string,
+): TranslationResult | null {
+  const normalized = normalizeSavedPhraseText(sourceText)
+  if (!normalized || sourceLang === targetLang) return null
+  const phrase = loadSavedPhrases().find(
+    (item) =>
+      item.sourceLang === sourceLang &&
+      item.targetLang === targetLang &&
+      normalizeSavedPhraseText(item.sourceText) === normalized,
+  )
+  if (!phrase) return null
+  return {
+    sourceText: sourceText.trim(),
+    translatedText: phrase.translatedText,
+    phonetic: phrase.phonetic,
+    sourceLang,
+    targetLang,
+    confidence: 1,
+    engine: 'offline',
+    fromSavedPhrase: true,
   }
 }
 

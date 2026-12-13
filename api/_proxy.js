@@ -248,14 +248,79 @@ function enforceRateLimit(req, res) {
   return true
 }
 
-export function handleHealth(_req, res) {
+async function probeProvider(url, init, { allowEmptyAudio = false } = {}) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 4000)
+  try {
+    const response = await fetch(url, { ...init, signal: controller.signal, cache: 'no-store' })
+    if (response.status === 401 || response.status === 403) return 'invalid'
+    if (response.ok || (allowEmptyAudio && (response.status === 400 || response.status === 422))) return 'working'
+    if (response.status === 429 || response.status >= 500) return 'unavailable'
+    return 'not-tested'
+  } catch {
+    return 'unavailable'
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export async function handleHealth(req, res) {
   const cfg = getServerConfig()
+  const providerState = (configured) => (configured ? 'not-tested' : 'unconfigured')
+  const preflight = new URL(req.url ?? '/', 'http://localhost').searchParams.get('preflight') === '1'
+  if (preflight && !enforceRateLimit(req, res)) return
+  const providers = {
+    wispr: providerState(Boolean(cfg.wisprKey)),
+    ai: providerState(Boolean(cfg.llmKey)),
+    whisper: providerState(Boolean(cfg.speechKey)),
+    tts: providerState(Boolean(cfg.sarvamKey || cfg.ttsKey)),
+  }
+  if (preflight) {
+    const checks = []
+    if (cfg.wisprKey) {
+      checks.push(
+        probeProvider(
+          WISPR_ENDPOINT,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.wisprKey}` },
+            body: '{}',
+          },
+          { allowEmptyAudio: true },
+        ).then((status) => { providers.wispr = status }),
+      )
+    }
+    if (cfg.llmKey) {
+      checks.push(
+        probeProvider(`${cfg.llmBaseUrl.replace(/\/+$/, '')}/chat/completions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.llmKey}` },
+          body: JSON.stringify({
+            model: cfg.llmModel,
+            messages: [{ role: 'user', content: 'ping' }],
+            max_tokens: 1,
+            stream: false,
+          }),
+        }).then((status) => { providers.ai = status }),
+      )
+    }
+    if (cfg.speechKey) {
+      checks.push(
+        probeProvider(`${cfg.llmBaseUrl.replace(/\/+$/, '')}/models`, {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${cfg.speechKey}` },
+        }).then((status) => { providers.whisper = status }),
+      )
+    }
+    await Promise.all(checks)
+  }
   sendJson(res, 200, {
     ok: true,
     wispr: Boolean(cfg.wisprKey),
     ai: Boolean(cfg.llmKey),
     whisper: Boolean(cfg.speechKey),
     tts: Boolean(cfg.sarvamKey || cfg.ttsKey),
+    providers,
   })
 }
 

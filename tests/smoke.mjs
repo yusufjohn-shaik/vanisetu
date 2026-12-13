@@ -399,7 +399,7 @@ try {
   const cardsBefore = await page.locator('.chat-card').count()
   await page.getByRole('button', { name: /Open picture guides/ }).click()
   await page.waitForSelector('.guides-panel')
-  check('three guide tabs', (await page.locator('.guide-tab').count()) === 3)
+  check('four guide tabs including Saved', (await page.locator('.guide-tab').count()) === 4)
   const workCards = await page.locator('.guide-card').count()
   check('work guides present', workCards >= 5, `count=${workCards}`)
   await page.getByRole('tab', { name: /Health/i }).click()
@@ -795,8 +795,10 @@ try {
   const labourRoute = await labourCard.locator('.card-route').innerText()
   check('labour PTT transcribes speech', labourSaid.includes('हेलमेट'), labourSaid)
   check('labour PTT translates to Tamil', labourRoute.includes('தமிழ்'), labourRoute)
-  await page.waitForFunction((before) => window.__spoken.length > before, spokenBeforeLabour, { timeout: 6000 })
-  check('labour PTT is spoken', (await page.evaluate(() => window.__spoken.at(-1)?.lang)) === 'ta-IN')
+  check(
+    'low-confidence/unknown safety speech is not auto-spoken',
+    (await page.evaluate((before) => window.__spoken.length === before, spokenBeforeLabour)),
+  )
 
   const spokenBeforeLocal = await page.evaluate(() => window.__spoken.length)
   await holdButton('.zone-local')

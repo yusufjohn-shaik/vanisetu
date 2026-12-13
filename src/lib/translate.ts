@@ -5,7 +5,7 @@ import type { GuideCategory, GuideIcon } from '../data/scenarioTypes'
 import type { FieldEntities } from './chat'
 import { extractFieldEntities, extractNumericSlots, mergeEntities, normalizeSpokenNumbers } from './ledger'
 import { isDeviceOffline } from './platform'
-import { loadCachedTranslation, saveCachedTranslation } from './storage'
+import { loadCachedTranslation, loadSavedPhraseTranslation, saveCachedTranslation } from './storage'
 
 export interface ApiSettings {
   apiKey: string
@@ -39,6 +39,7 @@ export interface TranslationResult {
   apiError?: string
   entityWarning?: string
   fromCache?: boolean
+  fromSavedPhrase?: boolean
 }
 
 const AI_TIMEOUT_MS = 7000
@@ -701,6 +702,8 @@ export async function translate(
     } catch (error) {
       const cached = loadCachedTranslation(sourceLang, targetLang, text)
       if (cached) return cached
+      const saved = loadSavedPhraseTranslation(sourceLang, targetLang, text)
+      if (saved) return saved
       const fallback = offlineTranslate(text, sourceLang, targetLang)
       return {
         ...fallback,
@@ -711,5 +714,7 @@ export async function translate(
 
   const cached = loadCachedTranslation(sourceLang, targetLang, text)
   if (cached) return cached
+  const saved = loadSavedPhraseTranslation(sourceLang, targetLang, text)
+  if (saved) return saved
   return offlineTranslate(text, sourceLang, targetLang)
 }

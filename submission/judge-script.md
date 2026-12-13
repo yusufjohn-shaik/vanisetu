@@ -1,51 +1,34 @@
-# VaniSetu — Round 3 Judge Script (90 Seconds)
+# VaniSetu — 60-Second Judge Walkthrough
 
-## Step 0 — Deploy Once (do this before anything below)
+## Before the demo: verify the public deployment
+
+Deploy the current branch to the chosen public host, then verify the exact URL from a separate network/device:
 
 ```bash
-npm run build
-npx vercel --prod
+PUBLIC_URL="https://<public-app-url>"
+curl -fsS "$PUBLIC_URL/"
+curl -fsS "$PUBLIC_URL/api/health"
 ```
 
-Add these in **Vercel → Project → Settings → Environment Variables** (Production), then redeploy:
+`/api/health` reports provider configuration, not successful credentials: configured keys are `not-tested` until an explicit Settings preflight. Use **Test configured server providers** for a low-cost Wispr auth check, one-token LLM check, and Whisper host check. TTS stays `not-tested` unless exercised in a real turn. Do not describe a provider as live based only on a saved key, scripted sample, or public page load.
 
-| Variable | Purpose |
-| :--- | :--- |
-| `WISPR_API_KEY` | Live Wispr Flow dictation via `/api/wispr` |
-| `LLM_API_KEY` | AI translation via `/api/translate` |
-| `LLM_BASE_URL` + `LLM_MODEL` | OpenAI-compatible endpoint + model |
-| `SARVAM_API_KEY` or `SPEECH_API_KEY` | Neural Tamil/Indic TTS via `/api/tts` |
+**Deployment status checked for this work:** the linked `vanisetu-theta.vercel.app` URL responds, but currently serves the previous bundle and its health endpoint returns only legacy key booleans (no `providers` states). Redeploy this revision and repeat the checks before presenting the meeting agent as live.
 
-Confirm all three are live: open `https://<your-deployed-url>/api/health` and check `wispr`, `ai`, `tts` are all `true`. **If a value is `false`, do not claim that path is live on stage**; use the scripted previews and say so.
+## One-minute story: a meeting becomes work
 
-## Pre-Stage Checklist (Assume Venue Wi-Fi Fails)
-- [ ] Primary phone/laptop on **personal mobile hotspot** (never depend on venue Wi-Fi).
-- [ ] **Backup device** loaded with your deployed URL + `?demo=1` (preloaded Bhojpuri ↔ Tamil sample).
-- [ ] **90-second phone-shot backup video** with captions open in a ready tab/gallery.
-- [ ] `/api/health` shows `wispr: true`, `ai: true`, `tts: true` — or you have a labeled fallback ready.
-- [ ] Sound volume at 90%+; test **Hear voice guide** before walking up.
+1. **0–10s — Open the app.** Use the public app with `?demo=1` to preload a Bhojpuri ↔ Tamil conversation, then tap **Meeting → tasks**. The first open is visible from the conversation action bar.
+2. **10–20s — Show the safe fallback.** Tap **Run 1-minute scripted demo**. Keep the **Scripted sample** label visible; it is a written scenario, not live audio or a Wispr result.
+3. **20–40s — Review execution details.** Point out the ₹750 decision, proposed action items, speaker/owner, deadline, and urgency. Save the reviewed items to the on-device tracker.
+4. **40–50s — Show memory.** Tap **Try scripted wage-change follow-up**, save it, and show that the changed ₹850 decision is flagged against the earlier meeting. The weekly digest groups open work by person.
+5. **50–60s — Demonstrate consent.** Tap **Export**. Explain that no external tracker is connected; the JSON is downloaded only after **Confirm export**.
 
----
+## Live voice and offline path
 
-## 90-Second Demo Flow (One Story: Bhojpuri Worker ↔ Tamil Supervisor)
+For an unscripted capture, close the panel and take turns with the existing **Worker** and **Local** hold-to-talk controls, then reopen **Meeting → tasks** and choose **Extract from conversation**. Use Settings to test configured provider credentials. A live Wispr label appears only when the Wispr API returned that transcript; the Demo menu's Wispr preview remains explicitly scripted. Wispr failure proceeds through configured Whisper and then device speech. Without network or keys, use the built-in guided phrases and on-device speech.
 
-### 1. Hook (15s)
-> "70 million construction workers speak fluently, yet every digital tool assumes English typing. Watch a Bhojpuri worker and a Tamil supervisor settle a loose scaffold and ₹750 daily wage in seconds—zero reading, zero typing."
+## Evidence checklist
 
-### 2. Three Live Test Phrases & Expected Outcomes
-
-| Step | Speaker & Action | Exact Test Input | Expected Outcome |
-| :--- | :--- | :--- | :--- |
-| **Beat 1: Messy Hinglish → Wispr Flow Hero (20s)** | Hold **Worker (भोजपुरी)** button for the live Wispr turn. If the room is too noisy, open **Demo** and say clearly: “This is a scripted preview, not a live call.” | *"अरे भाई, uhh, matlab aaj ki dihadi, umm, 750 rupaye aur do ghante overtime UPI pe bhejna, theek hai?"* | • Live: Wispr Flow removes fillers (`uhh`, `matlab`, `umm`) using the 21-term Bharat dictionary. Card says **`Wispr Flow cleaned`**.<br>• Scripted preview: card says **`Scripted preview`** and “not a live Wispr recording”.<br>• Both show `Site terms` (`dihadi`, `overtime`, `UPI`), **`₹750`**, **`2h OT`**, and speak Tamil aloud. |
-| **Beat 2: Supervisor 1-Tap Reply + Safety Guard (20s)** | Tap **Reply (தமிழ்)** quick-reply chip OR hold **Local (தமிழ்)** | Tap `இப்போ ஏற்பாடு பண்றேன்` *(or speak: "ரெண்டு மணி நேரம் ஓவர் டைம் சேர்த்து அனுப்புறேன்")* | • Immediately speaks confirmation back in **Bhojpuri (`hi-IN`)**.<br>• Tap **Got it (बुझा गइल)** to mark agreement in the Shift Ledger. |
-| **Beat 3: Safety Guard + Spoken Shift Ledger (20s)** | Open **Settings** (hold gear 1s) → Text trial OR speak unscripted phrase without AI | *"bhai kal kaam par aana hai"* *(when testing Guided Mode)* | • **Never auto-speaks a low-confidence guess.**<br>• Shows **"Did you mean?"** picture confirmation card.<br>• Open **Shift log** → tap **हिसाब सुनीं (Hear summary)** to hear ₹750 + 2h OT read back aloud in **Bhojpuri**, or tap **WhatsApp** receipt. |
-
----
-
-## Judge Q&A Rapid Counters
-1. **"Why not Google Translate Conversation Mode?"**
-   - *Answer:* Google Translate assumes literacy, typing, and cloud connectivity. VaniSetu gives zero-literacy picture guides with audio previews, a 21-term Wispr construction dictionary, a strict `"Did you mean?"` guard against wrong medical/safety guesses, and a **spoken Shift Safety & Pay Ledger**.
-2. **"What happens if Wispr Flow or internet drops on a basement site?"**
-   - *Answer:* Wispr failure auto-downgrades to Whisper on the same WAV or Device STT, and zero internet switches cleanly to 40 Guided Scenarios with Indian spoken number-word parsing (`सात सौ पचास` → `₹750`).
-3. **"Why is Settings locked behind a 1-second hold?"**
-   - *Answer:* So a non-English-reading worker never accidentally taps into API keys or breaks setup on site.
+- [ ] Confirm the public app URL and `/api/health` response from a second device/network immediately before presenting.
+- [ ] Record genuine screenshots/video and unscripted provider results only if actually captured; none are implied by this script.
+- [ ] Run `npm test` on the submitted revision and report its actual result.
+- [ ] State clearly that meeting history/tasks are local to the device and external tracker posting is not implemented.

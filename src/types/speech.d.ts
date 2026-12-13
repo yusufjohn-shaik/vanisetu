@@ -1,6 +1,6 @@
 export interface SpeechRecognitionAlternative {
   transcript: string
-  confidence: number
+  confidence?: number
 }
 
 export interface SpeechRecognitionResult {

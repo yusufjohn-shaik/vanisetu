@@ -55,6 +55,8 @@ const corsHeaders = {
 const requests = []
 let wisprStatus = 200
 let wisprReply = { text: 'मेरा पीठ में दर्द है', detected_language: 'hi' }
+let whisperStatus = 200
+const whisperRequests = []
 
 await page.route('https://platform-api.wisprflow.ai/**', async (route) => {
   const request = route.request()
@@ -66,6 +68,23 @@ await page.route('https://platform-api.wisprflow.ai/**', async (route) => {
     method: request.method(),
     headers: request.headers(),
     body: request.postDataJSON(),
+  })
+  await page.route('https://api.openai.com/v1/**', async (route) => {
+    const request = route.request()
+    if (request.method() === 'GET') {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) })
+      return
+    }
+    whisperRequests.push(request.url())
+    await route.fulfill({
+      status: whisperStatus,
+      contentType: 'application/json',
+      body: JSON.stringify(
+        whisperStatus === 200
+          ? { text: 'मुझे एक सेफ्टी हेलमेट चाहिए' }
+          : { error: { message: 'Whisper unavailable in test' } },
+      ),
+    })
   })
   await route.fulfill({
     status: wisprStatus,
@@ -105,6 +124,7 @@ try {
   const wisprInput = page.locator('input[placeholder="Wispr API key (optional)"]')
   check('Wispr key field exists', (await wisprInput.count()) === 1)
   await wisprInput.fill('wsk_test_123')
+  await page.locator('input[placeholder="Optional Whisper key"]').fill('sk_whisper_test')
   await page.getByRole('button', { name: /Save settings/i }).click()
   await page.waitForFunction(() => !document.querySelector('.settings-panel'))
 
@@ -199,9 +219,11 @@ try {
     { timeout: 20000 },
   )
   check(
-    'rejected Wispr key still produces a device-speech card',
+    'rejected Wispr key falls through to Whisper',
     (await page.locator('.chat-card').count()) === cardsBefore + 1 &&
-      /Device speech backup/i.test(toastText),
+      /Whisper backup/i.test(toastText) &&
+      /Whisper/i.test(await page.locator('.chat-card').nth(cardsBefore).locator('.origin-tag').innerText()) &&
+      whisperRequests.length === 1,
     toastText,
   )
 
@@ -257,6 +279,7 @@ try {
   /* Transient outage auto-downgrades to device speech ---------------- */
   console.log('\n== Wispr outage auto-downgrade ==')
   wisprStatus = 503
+  whisperStatus = 503
   const cardsBeforeOutage = await page.locator('.chat-card').count()
   await holdLabour(950)
   await page.waitForSelector('.toast-warning', { timeout: 15000 })
@@ -266,7 +289,7 @@ try {
     { timeout: 20000 },
   )
   const outageToast = await page.locator('.toast-warning').innerText()
-  check('transient Wispr error activates device speech backup', /Device speech backup/i.test(outageToast), outageToast)
+  check('transient Wispr and Whisper errors activate device speech backup', /Device speech backup/i.test(outageToast), outageToast)
   const cardsAfterOutage = await page.locator('.chat-card').count()
   const requestsAfterOutage = requests.length
   await holdLabour(950)
@@ -276,9 +299,11 @@ try {
     { timeout: 15000 },
   )
   check(
-    'subsequent press succeeds via Device backup without reconfiguring',
-    (await page.evaluate(() => window.__recognitionStarts)) >= 1 && requests.length === requestsAfterOutage,
-    `requests=${requests.length - requestsAfterOutage}`,
+    'subsequent press retries Wispr and keeps the backup chain available',
+    (await page.evaluate(() => window.__recognitionStarts)) >= 1 &&
+      requests.length === requestsAfterOutage + 1 &&
+      whisperRequests.length >= 3,
+    `Wispr requests=${requests.length - requestsAfterOutage}, Whisper requests=${whisperRequests.length}`,
   )
 
   check('no console or page errors', errors.length === 0, errors.join(' | '))

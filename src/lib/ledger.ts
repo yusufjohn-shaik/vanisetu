@@ -1,6 +1,6 @@
 import { LANGUAGES, type LangCode } from '../data/languages'
 import { CATEGORY_META, type GuideCategory } from '../data/scenarioTypes'
-import type { ChatMessage, FieldEntities } from './chat'
+import type { ChatMessage, FieldEntities, WageVerification, WageVerificationStatus } from './chat'
 
 const INDIC_ZERO_CODES = [0x0966, 0x09e6, 0x0b66, 0x0be6, 0x0c66, 0x0ce6, 0x0d66, 0x0ae6]
 
@@ -114,6 +114,17 @@ export function extractFieldEntities(
     out.overtimeHours = 2
   }
 
+  if (/\b(?:upi|cash|bank transfer|bank|account|नकद|नकदी|बैंक|खाता|యూపీఐ|నగదు|బ్యాంకు|பணம்|வங்கி|ರொக்க|ಬ್ಯಾಂಕ್|રોકડ|બેંક)\b/iu.test(normalized)) {
+    const method = normalized.match(/\bupi\b|यूपीआई|యూపీఐ/iu)
+    out.paymentMethod = method ? 'UPI' : /cash|नकद|नकदी|నగదు|ರொக்க|રોકડ/iu.test(normalized) ? 'Cash' : 'Bank transfer'
+  }
+
+  if (/not\s+paid|unpaid|pending|नहीं\s*मिला|नहीं\s*दिया|बाकी|बकाया|अभी\s*तक\s*नहीं|ఇంకా\s*రాలేదు|ரூபாய்\s*வரவில்லை/iu.test(normalized)) {
+    out.paymentMention = 'pending-reported'
+  } else if (/already\s+paid|paid|received|got\s+(?:the\s+)?(?:money|payment)|मिल\s*गया|मिला\s*है|दे\s*दिया|भुगतान\s*हो\s*गया|पैसा\s*आ\s*गया|పొందాను|చెల్లించారు|வந்துவிட்டது|கொடுத்துவிட்டார்/iu.test(normalized)) {
+    out.paymentMention = 'paid-reported'
+  }
+
   const leaveMatch = normalized.match(/\b(\d{1,2})\s*(?:दिन|din|days?|दिवस|நாள்|రోజులు|రోజు|ದಿನ|ദിവസം)(?![\p{L}\p{M}\p{N}])/iu)
   if (leaveMatch && (category === 'pay' || /leave|छुट्टी|chh?utti|रजा|லீவ்|సెలవు|ರಜೆ/iu.test(normalized))) {
     const days = Number(leaveMatch[1])
@@ -150,7 +161,9 @@ export interface ShiftLedgerSummary {
   totalTurns: number
   confirmedCount: number
   confirmedAmountInr: number
+  paidAmountInr: number
   latestPayInr: number | null
+  latestWageStatus: WageVerificationStatus | null
   overtimeHours: number
   leaveDays: number
   safetyCount: number
@@ -162,7 +175,9 @@ export interface ShiftLedgerSummary {
 export function summarizeShiftLedger(messages: ChatMessage[]): ShiftLedgerSummary {
   let confirmedCount = 0
   let confirmedAmountInr = 0
+  let paidAmountInr = 0
   let latestPayInr: number | null = null
+  let latestWageStatus: WageVerificationStatus | null = null
   let overtimeHours = 0
   let leaveDays = 0
   let safetyCount = 0
@@ -177,14 +192,21 @@ export function summarizeShiftLedger(messages: ChatMessage[]): ShiftLedgerSummar
     if (cat === 'health') healthCount += 1
     if (ent?.urgency === 'urgent') urgentCount += 1
     if (ent?.amountInr) latestPayInr = ent.amountInr
-    if (ent?.overtimeHours && item.feedback === 'up') overtimeHours += ent.overtimeHours
+    if (item.wageVerification) latestWageStatus = item.wageVerification.status
+    if (ent?.overtimeHours && (item.wageVerification?.status === 'confirmed' || item.wageVerification?.status === 'paid')) {
+      overtimeHours += ent.overtimeHours
+    }
     if (ent?.leaveDays && item.feedback === 'up') leaveDays += ent.leaveDays
 
     if (item.feedback === 'up') {
       confirmedCount += 1
-      if (ent?.amountInr) confirmedAmountInr = ent.amountInr
       const label = ent?.topic ?? item.title ?? item.sourceText.slice(0, 48)
       if (label && !agreedTopics.includes(label)) agreedTopics.push(label)
+    }
+    if (item.wageVerification?.status === 'confirmed' && ent?.amountInr) confirmedAmountInr = ent.amountInr
+    if (item.wageVerification?.status === 'paid' && ent?.amountInr) {
+      confirmedAmountInr = ent.amountInr
+      paidAmountInr = ent.amountInr
     }
   }
 
@@ -192,7 +214,9 @@ export function summarizeShiftLedger(messages: ChatMessage[]): ShiftLedgerSummar
     totalTurns: messages.length,
     confirmedCount,
     confirmedAmountInr,
+    paidAmountInr,
     latestPayInr,
+    latestWageStatus,
     overtimeHours,
     leaveDays,
     safetyCount,
@@ -271,11 +295,12 @@ export function buildShiftReceiptText(messages: ChatMessage[]): string {
   ]
   if (summary.confirmedAmountInr || summary.latestPayInr) {
     lines.push(
-      `Pay amount noted: ₹${summary.confirmedAmountInr || summary.latestPayInr}${
-        summary.confirmedAmountInr ? ' [CONFIRMED]' : ' [PENDING]'
+      `Latest pay amount discussed: ₹${summary.latestPayInr ?? summary.confirmedAmountInr}${
+        summary.latestWageStatus ? ` [${summary.latestWageStatus.toUpperCase()}]` : ' [DISCUSSION ONLY]'
       }`,
     )
   }
+  if (summary.paidAmountInr) lines.push(`Explicitly marked paid in app: ₹${summary.paidAmountInr}`)
   if (summary.overtimeHours) lines.push(`Confirmed overtime: ${summary.overtimeHours}h`)
   if (summary.safetyCount) lines.push(`Safety items: ${summary.safetyCount} (${summary.urgentCount} urgent)`)
   lines.push('------------------------------------------------------------')
@@ -292,9 +317,49 @@ export function buildShiftReceiptText(messages: ChatMessage[]): string {
     if (item.detectedTerms?.length) {
       lines.push(`  Field terms: ${item.detectedTerms.join(', ')}`)
     }
+    if (item.wageVerification) {
+      const wage = item.wageVerification
+      lines.push(
+        `  Wage verification: ${wage.status.toUpperCase()}${
+          wage.supervisorAcknowledged ? ' · supervisor acknowledged' : ''
+        }`,
+      )
+      if (wage.paymentMethod) lines.push(`  Payment method discussed: ${wage.paymentMethod}`)
+      if (wage.paymentMention) {
+        lines.push(`  Payment status mentioned in conversation: ${wage.paymentMention.replace('-', ' ')} · not verified`)
+      }
+    }
     lines.push('')
   }
+
   return lines.join('\n')
+}
+
+export function createWageVerification(
+  entities: FieldEntities | undefined,
+  updatedAt = Date.now(),
+): WageVerification | undefined {
+  if (!entities?.amountInr && !entities?.overtimeHours) return undefined
+  return {
+    status: 'discussed',
+    supervisorAcknowledged: false,
+    paymentMethod: entities.paymentMethod,
+    paymentMention: entities.paymentMention,
+    updatedAt,
+  }
+}
+
+export function setWageVerificationStatus(
+  current: WageVerification,
+  status: WageVerificationStatus,
+  updatedAt = Date.now(),
+): WageVerification {
+  if (status === 'paid' && current.status !== 'confirmed') return current
+  return { ...current, status, updatedAt }
+}
+
+export function acknowledgeWageVerification(current: WageVerification, updatedAt = Date.now()): WageVerification {
+  return { ...current, supervisorAcknowledged: true, updatedAt }
 }
 
 export function buildWhatsAppShareUrl(messages: ChatMessage[]): string {

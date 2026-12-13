@@ -54,7 +54,7 @@ await writeFile(
   entryFile,
   `
   export { translate } from '${importSpecifier('src/lib/translate.ts')}';
-  export { loadCachedTranslation, saveCachedTranslation, clearTranslationCache } from '${importSpecifier('src/lib/storage.ts')}';
+  export { loadCachedTranslation, saveCachedTranslation, clearTranslationCache, loadSavedPhrases, saveSavedPhrases, upsertSavedPhrase } from '${importSpecifier('src/lib/storage.ts')}';
   export { transcribeWithWispr, WisprApiError } from '${importSpecifier('src/lib/wispr.ts')}';
   export { findBundledAudioClip } from '${importSpecifier('src/data/bundledAudio.ts')}';
   export { EMERGENCY_PHRASES } from '${importSpecifier('src/data/languages.ts')}';
@@ -137,6 +137,30 @@ try {
     'offline mode skips AI fetch on unseen phrase and runs offline matcher cleanly',
     fetchCount === 1 && unseenOffline.engine === 'offline' && !unseenOffline.apiError && unseenOffline.matchedScenarioId,
     JSON.stringify({ fetchCount, unseenOffline }),
+  )
+
+  mod.saveSavedPhrases([])
+  mod.upsertSavedPhrase({
+    sourceLang: 'bho',
+    targetLang: 'tam',
+    sourceText: 'नया phrase जो guided में नहीं है',
+    translatedText: 'சேமித்த உறுதியான மொழிபெயர்ப்பு',
+    phonetic: 'semitta uruthiyaana mozhipeyarppu',
+    favorite: true,
+  })
+  const savedOffline = await mod.translate('नया phrase जो guided में नहीं है', 'bho', 'tam', config, false, [])
+  check(
+    'offline translation falls back to saved phrases after translation cache',
+    savedOffline.fromSavedPhrase === true &&
+      savedOffline.translatedText === 'சேமித்த உறுதியான மொழிபெயர்ப்பு' &&
+      fetchCount === 1,
+    JSON.stringify(savedOffline),
+  )
+  const loadedSavedPhrases = mod.loadSavedPhrases()
+  check(
+    'saved phrases persist independently and favorites sort first',
+    loadedSavedPhrases.length === 1 && loadedSavedPhrases[0].favorite === true,
+    JSON.stringify(loadedSavedPhrases),
   )
 
   let wisprErr = null

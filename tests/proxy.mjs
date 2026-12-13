@@ -71,7 +71,13 @@ try {
   const healthOffJson = await healthOff.json()
   check(
     'health reports false when no server keys set',
-    healthOff.status === 200 && !healthOffJson.wispr && !healthOffJson.ai && !healthOffJson.whisper && !healthOffJson.tts,
+    healthOff.status === 200 &&
+      !healthOffJson.wispr &&
+      !healthOffJson.ai &&
+      !healthOffJson.whisper &&
+      !healthOffJson.tts &&
+      healthOffJson.providers?.wispr === 'unconfigured' &&
+      healthOffJson.providers?.ai === 'unconfigured',
   )
 
   const wispr503 = await originalFetch(`${base}/api/wispr`, {
@@ -112,16 +118,40 @@ try {
   const healthOnJson = await healthOn.json()
   check(
     'health reports true when server keys configured',
-    healthOnJson.wispr === true && healthOnJson.ai === true && healthOnJson.whisper === true && healthOnJson.tts === true,
+    healthOnJson.wispr === true &&
+      healthOnJson.ai === true &&
+      healthOnJson.whisper === true &&
+      healthOnJson.tts === true &&
+      healthOnJson.providers?.wispr === 'not-tested' &&
+      healthOnJson.providers?.ai === 'not-tested',
   )
 
   // Intercept outbound Wispr and Sarvam fetches while allowing local test traffic to pass through
   const wisprHeaders = []
+  let healthProbeMode = false
   globalThis.fetch = async (url, init) => {
     if (String(url).startsWith('https://platform-api.wisprflow.ai/')) {
       wisprHeaders.push(init?.headers ?? {})
+      if (healthProbeMode) {
+        return new Response(JSON.stringify({ detail: 'Audio is required.' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
       return new Response(JSON.stringify({ text: 'मुझे हेलमेट चाहिए', detected_language: 'hi' }), {
         status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+    if (healthProbeMode && String(url).endsWith('/chat/completions')) {
+      return new Response(JSON.stringify({ error: { message: 'invalid test key' } }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+    if (healthProbeMode && String(url).endsWith('/models')) {
+      return new Response(JSON.stringify({ error: { message: 'upstream unavailable' } }), {
+        status: 503,
         headers: { 'Content-Type': 'application/json' },
       })
     }
@@ -133,6 +163,20 @@ try {
     }
     return originalFetch(url, init)
   }
+
+  healthProbeMode = true
+  const preflightHealth = await originalFetch(`${base}/api/health?preflight=1`)
+  healthProbeMode = false
+  const preflightJson = await preflightHealth.json()
+  check(
+    'explicit provider preflight distinguishes working, invalid, unavailable, and not-tested',
+    preflightHealth.status === 200 &&
+      preflightJson.providers?.wispr === 'working' &&
+      preflightJson.providers?.ai === 'invalid' &&
+      preflightJson.providers?.whisper === 'unavailable' &&
+      preflightJson.providers?.tts === 'not-tested',
+    JSON.stringify(preflightJson.providers),
+  )
 
   const wisprBad = await originalFetch(`${base}/api/wispr`, {
     method: 'POST',
