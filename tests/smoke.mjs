@@ -399,9 +399,18 @@ try {
   const cardsBefore = await page.locator('.chat-card').count()
   await page.getByRole('button', { name: /Open picture guides/ }).click()
   await page.waitForSelector('.guides-panel')
-  check('three guide tabs', (await page.locator('.guide-tab').count()) === 3)
+  check('four guide tabs (incl. Saved)', (await page.locator('.guide-tab').count()) === 4)
   const workCards = await page.locator('.guide-card').count()
   check('work guides present', workCards >= 5, `count=${workCards}`)
+  // Star a built-in guide and verify it pins into Saved tab
+  await page.locator('.guide-fav-btn').first().click()
+  check('starring a guide toggles active state', (await page.locator('.guide-fav-btn.is-active').count()) === 1)
+  await page.getByRole('tab', { name: /Saved/i }).click()
+  const savedAfterStar = await page.locator('.saved-card').count()
+  check('starred guide appears in Saved tab', savedAfterStar === 1, `count=${savedAfterStar}`)
+  await page.locator('.guide-tab').first().click()
+  // Unstar so clean count check proceeds
+  await page.locator('.guide-fav-btn').first().click()
   await page.getByRole('tab', { name: /Health/i }).click()
   const healthCards = await page.locator('.guide-card').count()
   check('health guides present', healthCards >= 5, `count=${healthCards}`)
@@ -433,6 +442,18 @@ try {
     JSON.stringify(spokenGuide),
   )
   check('guide card marked', (await page.locator('.origin-guide').count()) >= 1)
+  // Save a chat card to offline Saved phrases
+  const saveBtnsCount = await page.locator('.save-phrase-btn').count()
+  if (saveBtnsCount > 0) {
+    await page.locator('.save-phrase-btn').first().click()
+    check('chat card save button marks is-saved', (await page.locator('.save-phrase-btn.is-saved').count()) === 1)
+    await page.getByRole('button', { name: /Open picture guides/ }).click()
+    await page.waitForSelector('.guides-panel')
+    await page.getByRole('tab', { name: /Saved/i }).click()
+    const customSavedCards = await page.locator('.saved-card').count()
+    check('saved chat card appears inside Saved tab', customSavedCards >= 1, `count=${customSavedCards}`)
+    await page.getByRole('button', { name: 'Close guides' }).click()
+  }
   await page.screenshot({ path: `${SHOTS}/04-guide-card.png` })
 
   /* Feedback + replay ----------------------------------------------- */

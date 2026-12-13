@@ -19,6 +19,7 @@ const EmergencyOverlay = lazy(() =>
 const BillboardModal = lazy(() => import('./components/BillboardModal').then((m) => ({ default: m.BillboardModal })))
 const ShiftLogModal = lazy(() => import('./components/ShiftLogModal').then((m) => ({ default: m.ShiftLogModal })))
 import { LANGUAGES, type LangCode, type Side } from './data/languages'
+import { SCENARIO_BY_ID } from './data/scenarios'
 import { WISPR_DEMO_BEAT, type SampleConversation } from './data/samples'
 import { UI_EXTRA, UI_STRINGS } from './data/uiStrings'
 import { autocorrectTranscript } from './lib/autocorrect'
@@ -60,11 +61,15 @@ import {
   loadFeedback,
   loadMessages,
   loadPrefs,
+  loadSavedPhrases,
   loadSettings,
   saveFeedback,
   saveMessages,
   savePrefs,
+  saveSavedPhrases,
   saveSettings,
+  savedPhraseIdentity,
+  type SavedPhrase,
   type ThemeMode,
 } from './lib/storage'
 
@@ -120,6 +125,7 @@ export default function App() {
   const [introReplaySignal, setIntroReplaySignal] = useState(0)
   const [settings, setSettings] = useState<ApiSettings>(loadSettings)
   const [messages, setMessages] = useState<ChatMessage[]>(loadMessages)
+  const [savedPhrases, setSavedPhrases] = useState<SavedPhrase[]>(loadSavedPhrases)
   const [listeningSide, setListeningSide] = useState<Side | null>(null)
   const [processingSide, setProcessingSide] = useState<Side | null>(null)
   const [interim, setInterim] = useState<{ side: Side; text: string } | null>(null)
@@ -760,6 +766,213 @@ export default function App() {
     void speakMessage(message)
   }
 
+  const handlePickSavedPhrase = (saved: SavedPhrase) => {
+    if (saved.kind === 'guide' && saved.scenarioId) {
+      handleGuidePick(saved.scenarioId)
+      return
+    }
+    setSheet(null)
+    stopSpeaking()
+    const result: TranslationResult = {
+      sourceText: saved.sourceText,
+      translatedText: saved.translatedText,
+      phonetic: saved.phonetic,
+      sourceLang: saved.sourceLang,
+      targetLang: saved.targetLang,
+      confidence: 0.96,
+      engine: 'ai',
+      fromCache: true,
+      matchedScenarioId: saved.scenarioId,
+      category: saved.category,
+      icon: saved.icon,
+    }
+    const side: Side = saved.sourceLang === localLang ? 'local' : 'labour'
+    const detectedTerms = detectSiteTerms(saved.sourceText)
+    const message = toMessage(result, side, 'guide', undefined, {
+      detectedTerms: detectedTerms.length ? detectedTerms : undefined,
+    })
+    pushMessage(message)
+    playConfirmTone()
+    void hapticNotify('success')
+    void speakMessage(message)
+  }
+
+  const handleToggleSaveMessage = (message: ChatMessage) => {
+    if (
+      message.noMatch ||
+      message.needsConfirmation ||
+      message.entityWarning ||
+      message.origin === 'preview' ||
+      message.sourceLang === message.targetLang ||
+      !message.sourceText.trim() ||
+      !message.translatedText.trim()
+    ) {
+      return
+    }
+    const identity = savedPhraseIdentity({
+      kind: 'custom',
+      sourceLang: message.sourceLang,
+      targetLang: message.targetLang,
+      sourceText: message.sourceText,
+    })
+    const exists = savedPhrases.some(
+      (item) =>
+        item.kind !== 'guide' &&
+        savedPhraseIdentity({
+          kind: 'custom',
+          sourceLang: item.sourceLang,
+          targetLang: item.targetLang,
+          sourceText: item.sourceText,
+        }) === identity,
+    )
+    if (exists) {
+      setSavedPhrases((current) =>
+        current.filter(
+          (item) =>
+            item.kind === 'guide' ||
+            savedPhraseIdentity({
+              kind: 'custom',
+              sourceLang: item.sourceLang,
+              targetLang: item.targetLang,
+              sourceText: item.sourceText,
+            }) !== identity,
+        ),
+      )
+      showToast(UI_EXTRA[uiLang].phraseRemovedToast, 'info')
+      return
+    }
+    const entry: SavedPhrase = {
+      id: `saved-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      kind: 'custom',
+      scenarioId: message.matchedScenarioId,
+      sourceLang: message.sourceLang,
+      targetLang: message.targetLang,
+      sourceText: message.sourceText.trim(),
+      translatedText: message.translatedText.trim(),
+      phonetic: message.phonetic.trim(),
+      category: message.category,
+      icon: message.icon,
+      favorite: true,
+      createdAt: Date.now(),
+    }
+    setSavedPhrases((current) => [entry, ...current])
+    showToast(UI_EXTRA[uiLang].phraseSavedToast, 'success')
+  }
+
+  const handleToggleFavoriteScenario = (scenarioId: string) => {
+    const scenario = SCENARIO_BY_ID[scenarioId]
+    if (!scenario) return
+    const exists = savedPhrases.some((item) => item.kind === 'guide' && item.scenarioId === scenarioId)
+    if (exists) {
+      setSavedPhrases((current) =>
+        current.filter((item) => !(item.kind === 'guide' && item.scenarioId === scenarioId)),
+      )
+      showToast(UI_EXTRA[uiLang].phraseRemovedToast, 'info')
+      return
+    }
+    const entry: SavedPhrase = {
+      id: `guide-${scenarioId}`,
+      kind: 'guide',
+      scenarioId,
+      sourceLang: workerLang,
+      targetLang: localLang,
+      sourceText: scenario.phrases[workerLang].text,
+      translatedText: scenario.phrases[localLang].text,
+      phonetic: scenario.phrases[localLang].phon,
+      category: scenario.category,
+      icon: scenario.icon,
+      favorite: true,
+      createdAt: Date.now(),
+    }
+    setSavedPhrases((current) => [entry, ...current])
+    showToast(UI_EXTRA[uiLang].phraseSavedToast, 'success')
+  }
+
+  const handleToggleFavoriteSaved = (id: string) => {
+    setSavedPhrases((current) =>
+      current.map((item) => (item.id === id ? { ...item, favorite: !item.favorite } : item)),
+    )
+  }
+
+  const handleDeleteSavedPhrase = (id: string) => {
+    setSavedPhrases((current) => current.filter((item) => item.id !== id))
+    showToast(UI_EXTRA[uiLang].phraseRemovedToast, 'info')
+  }
+
+  const handleAddSavedPhrase = async (
+    rawText: string,
+    fromLang: LangCode,
+    toLang: LangCode,
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (offline) {
+      return { ok: false, error: UI_EXTRA[uiLang].offlineAddDisabledHint }
+    }
+    const corrected = autocorrectTranscript(rawText)
+    const text = corrected.text || rawText.trim()
+    if (!text) {
+      return { ok: false, error: UI_EXTRA[uiLang].translateFailed }
+    }
+    try {
+      const result = await translate(text, fromLang, toLang, settings, aiProxy, [])
+      if (!mountedRef.current) return { ok: false }
+      const noOfflineMatch = result.engine === 'offline' && !result.matchedScenarioId
+      if (
+        result.apiError ||
+        noOfflineMatch ||
+        result.needsConfirmation ||
+        result.entityWarning ||
+        !result.translatedText.trim()
+      ) {
+        return {
+          ok: false,
+          error:
+            result.apiError ||
+            result.entityWarning ||
+            (!aiReady ? UI_EXTRA[uiLang].offlineAddDisabledHint : UI_EXTRA[uiLang].translateFailed),
+        }
+      }
+      const identity = savedPhraseIdentity({
+        kind: 'custom',
+        sourceLang: fromLang,
+        targetLang: toLang,
+        sourceText: text,
+      })
+      const entry: SavedPhrase = {
+        id: `saved-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        kind: 'custom',
+        scenarioId: result.matchedScenarioId,
+        sourceLang: fromLang,
+        targetLang: toLang,
+        sourceText: text,
+        translatedText: result.translatedText.trim(),
+        phonetic: result.phonetic.trim(),
+        category: result.category,
+        icon: result.icon,
+        favorite: true,
+        createdAt: Date.now(),
+      }
+      setSavedPhrases((current) => [
+        entry,
+        ...current.filter(
+          (item) =>
+            item.kind === 'guide' ||
+            savedPhraseIdentity({
+              kind: 'custom',
+              sourceLang: item.sourceLang,
+              targetLang: item.targetLang,
+              sourceText: item.sourceText,
+            }) !== identity,
+        ),
+      ])
+      playConfirmTone()
+      void hapticNotify('success')
+      showToast(UI_EXTRA[uiLang].phraseSavedToast, 'success')
+      return { ok: true }
+    } catch {
+      return { ok: false, error: UI_EXTRA[uiLang].translateFailed }
+    }
+  }
+
   const handleQuickReply = (scenarioId: string, replySide: Side) => {
     stopSpeaking()
     const fromLang = replySide === 'labour' ? workerLang : localLang
@@ -975,6 +1188,10 @@ export default function App() {
   useEffect(() => {
     saveMessages(messages)
   }, [messages])
+
+  useEffect(() => {
+    saveSavedPhrases(savedPhrases)
+  }, [savedPhrases])
 
   useEffect(() => {
     setMountedModals((current) => {
@@ -1208,6 +1425,8 @@ export default function App() {
         setSheet('shift-log')
       }}
       onOpenUiLang={openUiLangPicker}
+      savedPhrases={savedPhrases}
+      onToggleSavePhrase={handleToggleSaveMessage}
     />
   )
 
@@ -1337,8 +1556,16 @@ export default function App() {
             workerLang={workerLang}
             localLang={localLang}
             uiLang={uiLang}
+            offline={offline}
+            aiReady={aiReady}
+            savedPhrases={savedPhrases}
             onClose={() => setSheet(null)}
             onPick={handleGuidePick}
+            onPickSaved={handlePickSavedPhrase}
+            onToggleFavoriteScenario={handleToggleFavoriteScenario}
+            onToggleFavoriteSaved={handleToggleFavoriteSaved}
+            onDeleteSaved={handleDeleteSavedPhrase}
+            onAddSavedPhrase={handleAddSavedPhrase}
           />
         )}
 

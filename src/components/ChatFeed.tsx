@@ -13,6 +13,7 @@ import {
   ShieldAlert,
   Sparkles,
   Square,
+  Star,
   ThumbsDown,
   ThumbsUp,
   Trash2,
@@ -22,11 +23,12 @@ import {
 import { LANGUAGES, SIDE_LABEL, otherSide, type LangCode, type Side } from '../data/languages'
 import { getLocalizedReplyLabel, getQuickReplies } from '../data/replies'
 import { SCENARIO_BY_ID } from '../data/scenarios'
-import { UI_STRINGS } from '../data/uiStrings'
+import { UI_EXTRA, UI_STRINGS } from '../data/uiStrings'
 import { GuideIconView } from './Icon'
 import { OrganicWaveform } from './OrganicWaveform'
 import { EASE_OUT, SPRING_GENTLE, SPRING_TACTILE } from './MotionProvider'
 import { hapticTap } from '../lib/haptics'
+import { savedPhraseIdentity, type SavedPhrase } from '../lib/storage'
 import type { ChatMessage } from '../lib/chat'
 
 interface ChatFeedProps {
@@ -57,6 +59,8 @@ interface ChatFeedProps {
   onConfirmSuggestion: (messageId: string, scenarioId: string) => void
   onOpenShiftLog: () => void
   onOpenUiLang: () => void
+  savedPhrases?: SavedPhrase[]
+  onToggleSavePhrase?: (message: ChatMessage) => void
 }
 
 const QUICK_STARTERS = ['helmet-needed', 'fever', 'daily-wage-confirm'] as const
@@ -92,8 +96,22 @@ export function ChatFeed({
   onConfirmSuggestion,
   onOpenShiftLog,
   onOpenUiLang,
+  savedPhrases = [],
+  onToggleSavePhrase,
 }: ChatFeedProps) {
   const scrollerRef = useRef<HTMLDivElement | null>(null)
+  const savedKeys = new Set(
+    savedPhrases
+      .filter((item) => item.kind !== 'guide')
+      .map((item) =>
+        savedPhraseIdentity({
+          kind: 'custom',
+          sourceLang: item.sourceLang,
+          targetLang: item.targetLang,
+          sourceText: item.sourceText,
+        }),
+      ),
+  )
 
   useEffect(() => {
     const scroller = scrollerRef.current
@@ -251,6 +269,14 @@ export function ChatFeed({
             localLang={localLang}
             uiLang={uiLang}
             speaking={message.id === speakingId}
+            isSaved={savedKeys.has(
+              savedPhraseIdentity({
+                kind: 'custom',
+                sourceLang: message.sourceLang,
+                targetLang: message.targetLang,
+                sourceText: message.sourceText,
+              }),
+            )}
             onReplay={() => {
               void hapticTap('light')
               onReplay(message)
@@ -259,6 +285,14 @@ export function ChatFeed({
               void hapticTap('light')
               onShowBillboard(message)
             }}
+            onToggleSave={
+              onToggleSavePhrase
+                ? () => {
+                    void hapticTap('light')
+                    onToggleSavePhrase(message)
+                  }
+                : undefined
+            }
             onQuickReply={(scenarioId, replySide) => {
               void hapticTap('medium')
               onQuickReply(scenarioId, replySide)
@@ -323,8 +357,10 @@ function ChatCard({
   localLang,
   uiLang,
   speaking,
+  isSaved,
   onReplay,
   onShowBillboard,
+  onToggleSave,
   onQuickReply,
   onConfirmSuggestion,
   onFeedback,
@@ -336,8 +372,10 @@ function ChatCard({
   localLang: LangCode
   uiLang: LangCode
   speaking: boolean
+  isSaved: boolean
   onReplay: () => void
   onShowBillboard: () => void
+  onToggleSave?: () => void
   onQuickReply: (scenarioId: string, replySide: Side) => void
   onConfirmSuggestion: (scenarioId: string) => void
   onFeedback: (value: 'up' | 'down') => void
@@ -374,6 +412,16 @@ function ChatCard({
       ? message.suggestedScenarioIds.map((id) => SCENARIO_BY_ID[id]).filter(Boolean)
       : []
   const ui = UI_STRINGS[uiLang]
+  const uiExtra = UI_EXTRA[uiLang]
+  const canSave =
+    Boolean(onToggleSave) &&
+    !message.noMatch &&
+    !message.needsConfirmation &&
+    !message.entityWarning &&
+    message.origin !== 'preview' &&
+    message.sourceLang !== message.targetLang &&
+    Boolean(message.sourceText.trim()) &&
+    Boolean(message.translatedText.trim())
   const latencyLabel =
     typeof message.durationMs === 'number'
       ? message.durationMs < 1000
@@ -567,6 +615,20 @@ function ChatCard({
             <Maximize2 size={14} />
             <span>{ui.showCardLabel}</span>
           </button>
+
+          {canSave && (
+            <button
+              type="button"
+              className={`save-phrase-btn ${isSaved ? 'is-saved' : ''}`}
+              aria-pressed={isSaved}
+              aria-label={isSaved ? uiExtra.savedOfflineBtn : uiExtra.saveOfflineBtn}
+              title={isSaved ? uiExtra.savedOfflineBtn : uiExtra.saveOfflineBtn}
+              onClick={onToggleSave}
+            >
+              <Star size={14} fill={isSaved ? 'currentColor' : 'none'} />
+              <span>{isSaved ? uiExtra.savedOfflineBtn : uiExtra.saveOfflineBtn}</span>
+            </button>
+          )}
         </div>
 
         <div className="feedback-group" role="group" aria-label="Was this translation understood?">

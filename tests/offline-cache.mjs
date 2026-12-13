@@ -54,7 +54,15 @@ await writeFile(
   entryFile,
   `
   export { translate } from '${importSpecifier('src/lib/translate.ts')}';
-  export { loadCachedTranslation, saveCachedTranslation, clearTranslationCache } from '${importSpecifier('src/lib/storage.ts')}';
+  export {
+    loadCachedTranslation,
+    saveCachedTranslation,
+    clearTranslationCache,
+    loadSavedPhrases,
+    saveSavedPhrases,
+    loadSavedPhraseAsTranslation,
+    sortSavedPhrases,
+  } from '${importSpecifier('src/lib/storage.ts')}';
   export { transcribeWithWispr, WisprApiError } from '${importSpecifier('src/lib/wispr.ts')}';
   export { findBundledAudioClip } from '${importSpecifier('src/data/bundledAudio.ts')}';
   export { EMERGENCY_PHRASES } from '${importSpecifier('src/data/languages.ts')}';
@@ -200,6 +208,55 @@ try {
       mod.loadCachedTranslation('bho', 'tam', 'वाक्य संख्या 0') === null &&
       mod.loadCachedTranslation('bho', 'tam', 'वाक्य संख्या 204') !== null,
     `size=${Object.keys(rawCache).length}`,
+  )
+
+  mod.saveSavedPhrases([
+    {
+      id: 'saved-1',
+      kind: 'custom',
+      sourceLang: 'bho',
+      targetLang: 'tam',
+      sourceText: 'गेट नंबर 3 का चाबी सुपरवाइज़र के पास बा',
+      translatedText: 'கேட் எண் 3 சாவி மேற்பார்வையாளரிடம் உள்ளது.',
+      phonetic: 'Gate en 3 saavi merparvaiyalaridam ullathu.',
+      favorite: false,
+      createdAt: 200,
+    },
+    {
+      id: 'saved-2',
+      kind: 'custom',
+      sourceLang: 'hin',
+      targetLang: 'tel',
+      sourceText: 'मेरा कमरा नंबर 14 है',
+      translatedText: 'నా గది నంబర్ 14.',
+      phonetic: 'Naa gadi number 14.',
+      favorite: true,
+      createdAt: 100,
+    },
+  ])
+  const sortedSaved = mod.loadSavedPhrases()
+  check(
+    'saved phrases persist and sort favorites first',
+    sortedSaved.length === 2 && sortedSaved[0].id === 'saved-2' && sortedSaved[1].id === 'saved-1',
+    JSON.stringify(sortedSaved.map((s) => s.id)),
+  )
+  mod.clearTranslationCache()
+  onlineState = false
+  const fetchBeforeSavedOffline = fetchCount
+  const savedOffline = await mod.translate(
+    'गेट नंबर 3 का चाबी सुपरवाइज़र के पास बा',
+    'bho',
+    'tam',
+    { apiKey: 'sk-test-fake', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', speechKey: '', wisprKey: '' },
+    false,
+    [],
+  )
+  check(
+    'explicitly saved custom phrase resolves offline even after LRU cache cleared',
+    fetchCount === fetchBeforeSavedOffline &&
+      savedOffline.fromCache === true &&
+      savedOffline.translatedText === 'கேட் எண் 3 சாவி மேற்பார்வையாளரிடம் உள்ளது.',
+    JSON.stringify(savedOffline),
   )
 
   const emergencyTamClip = mod.findBundledAudioClip('tam', mod.EMERGENCY_PHRASES.tam)

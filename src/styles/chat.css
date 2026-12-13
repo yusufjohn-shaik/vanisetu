@@ -755,6 +755,50 @@
   border-color: var(--line-strong);
 }
 
+.save-phrase-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.15s var(--ease), color 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+
+.save-phrase-btn:hover {
+  background: var(--surface-raised);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.save-phrase-btn.is-saved {
+  border-color: var(--worker-border);
+  background: var(--worker-soft);
+  color: var(--worker-deep);
+}
+
+:root[data-theme="dark"] .save-phrase-btn.is-saved {
+  color: var(--worker);
+}
+
+@media (max-width: 420px) {
+  .save-phrase-btn span {
+    display: none;
+  }
+
+  .save-phrase-btn {
+    padding: 0 9px;
+  }
+}
+
 .quick-replies-row {
   display: flex;
   flex-direction: column;

@@ -5,7 +5,7 @@ import type { GuideCategory, GuideIcon } from '../data/scenarioTypes'
 import type { FieldEntities } from './chat'
 import { extractFieldEntities, extractNumericSlots, mergeEntities, normalizeSpokenNumbers } from './ledger'
 import { isDeviceOffline, isNativeApp } from './platform'
-import { loadCachedTranslation, saveCachedTranslation } from './storage'
+import { loadCachedTranslation, loadSavedPhraseAsTranslation, saveCachedTranslation } from './storage'
 
 export interface ApiSettings {
   apiKey: string
@@ -695,7 +695,9 @@ export async function translate(
   const canUseCacheFirst = history.length === 0 || wordCount >= 3 || offline || !hasAiAccess
 
   if (canUseCacheFirst) {
-    const cached = loadCachedTranslation(sourceLang, targetLang, text)
+    const cached =
+      loadCachedTranslation(sourceLang, targetLang, text) ??
+      loadSavedPhraseAsTranslation(sourceLang, targetLang, text)
     if (cached) return cached
   }
 
@@ -707,7 +709,9 @@ export async function translate(
         saveCachedTranslation(sourceLang, targetLang, text, result)
         return result
       } catch (error) {
-        const cached = loadCachedTranslation(sourceLang, targetLang, text)
+        const cached =
+          loadCachedTranslation(sourceLang, targetLang, text) ??
+          loadSavedPhraseAsTranslation(sourceLang, targetLang, text)
         if (cached) return cached
         const fallback = offlineTranslate(text, sourceLang, targetLang)
         return {
@@ -733,7 +737,9 @@ export async function translate(
         return result
       })
       .catch((error: unknown) => {
-        const cached = loadCachedTranslation(sourceLang, targetLang, text)
+        const cached =
+          loadCachedTranslation(sourceLang, targetLang, text) ??
+          loadSavedPhraseAsTranslation(sourceLang, targetLang, text)
         if (cached) return cached
         return {
           ...fallback,
@@ -745,7 +751,9 @@ export async function translate(
     return result
   }
 
-  const cached = loadCachedTranslation(sourceLang, targetLang, text)
+  const cached =
+    loadCachedTranslation(sourceLang, targetLang, text) ??
+    loadSavedPhraseAsTranslation(sourceLang, targetLang, text)
   if (cached) return cached
   return offlineTranslate(text, sourceLang, targetLang)
 }

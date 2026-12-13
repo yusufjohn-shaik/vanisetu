@@ -8,7 +8,9 @@ const PREFS_KEY = 'vanisetu.prefs.v1'
 const FEEDBACK_KEY = 'vanisetu.feedback.v1'
 const MESSAGES_KEY = 'vanisetu.messages.v1'
 const TRANSLATION_CACHE_KEY = 'vanisetu.translation_cache.v1'
+const SAVED_PHRASES_KEY = 'vanisetu.saved_phrases.v1'
 const MAX_TRANSLATION_CACHE_ENTRIES = 200
+const MAX_SAVED_PHRASES = 100
 
 const envStr = (value: string | undefined) => (typeof value === 'string' ? value.trim() : '')
 
@@ -238,5 +240,101 @@ export function clearTranslationCache(): void {
     localStorage.removeItem(TRANSLATION_CACHE_KEY)
   } catch {
     // Ignore storage errors in private browsing mode.
+  }
+}
+
+export interface SavedPhrase {
+  id: string
+  /** 'guide' pins a built-in scenario across any language pair; 'custom' saves a translated sentence. */
+  kind?: 'guide' | 'custom'
+  /** Set when the user stars one of the built-in picture guides or a scenario-backed card. */
+  scenarioId?: string
+  sourceLang: LangCode
+  targetLang: LangCode
+  sourceText: string
+  translatedText: string
+  phonetic: string
+  category?: GuideCategory
+  icon?: GuideIcon
+  favorite: boolean
+  createdAt: number
+}
+
+function normalizePhraseText(text: string): string {
+  return text.trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+export function savedPhraseIdentity(entry: {
+  kind?: 'guide' | 'custom'
+  scenarioId?: string
+  sourceLang: LangCode
+  targetLang: LangCode
+  sourceText: string
+}): string {
+  if (entry.kind === 'guide' && entry.scenarioId) {
+    return `guide:${entry.scenarioId}`
+  }
+  return `custom:${entry.sourceLang}:${entry.targetLang}:${normalizePhraseText(entry.sourceText)}`
+}
+
+export function sortSavedPhrases(items: SavedPhrase[]): SavedPhrase[] {
+  return [...items].sort((a, b) => {
+    if (a.favorite !== b.favorite) return a.favorite ? -1 : 1
+    return b.createdAt - a.createdAt
+  })
+}
+
+export function loadSavedPhrases(): SavedPhrase[] {
+  const stored = readJson<unknown>(SAVED_PHRASES_KEY)
+  if (!Array.isArray(stored)) return []
+  const isLang = (code: unknown): code is LangCode =>
+    typeof code === 'string' && ALL_LANGS.includes(code as LangCode)
+  const valid = stored.filter(
+    (item): item is SavedPhrase =>
+      Boolean(item) &&
+      typeof item === 'object' &&
+      typeof (item as SavedPhrase).id === 'string' &&
+      isLang((item as SavedPhrase).sourceLang) &&
+      isLang((item as SavedPhrase).targetLang) &&
+      typeof (item as SavedPhrase).sourceText === 'string' &&
+      typeof (item as SavedPhrase).translatedText === 'string',
+  )
+  return sortSavedPhrases(valid).slice(0, MAX_SAVED_PHRASES)
+}
+
+export function saveSavedPhrases(items: SavedPhrase[]): void {
+  writeJson(SAVED_PHRASES_KEY, sortSavedPhrases(items).slice(0, MAX_SAVED_PHRASES))
+}
+
+/** Look up an explicitly saved custom phrase so offline repeat speech never breaks if LRU cache rotated. */
+export function loadSavedPhraseAsTranslation(
+  sourceLang: LangCode,
+  targetLang: LangCode,
+  sourceText: string,
+): TranslationResult | null {
+  const clean = sourceText.trim()
+  if (!clean || sourceLang === targetLang) return null
+  const needle = normalizePhraseText(clean)
+  const match = loadSavedPhrases().find(
+    (item) =>
+      item.sourceLang === sourceLang &&
+      item.targetLang === targetLang &&
+      item.translatedText.trim().length > 0 &&
+      normalizePhraseText(item.sourceText) === needle,
+  )
+  if (!match) return null
+  return {
+    sourceText: clean,
+    translatedText: match.translatedText,
+    phonetic: match.phonetic || '',
+    sourceLang,
+    targetLang,
+    confidence: 0.96,
+    engine: 'ai',
+    fromCache: true,
+    matchedScenarioId: match.scenarioId,
+    title: match.sourceText.trim(),
+    category: match.category,
+    icon: match.icon,
   }
 }
